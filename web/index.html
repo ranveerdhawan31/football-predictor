@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Football predictor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--dark:#0b3d22;--grass:#14703c;--turf:#187a43;--card:#ffd21f;--ink:#10190f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b3d22;color:#fff;font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:900px;margin:auto;padding:28px 18px}
+.pitch{background:repeating-linear-gradient(90deg,var(--turf) 0 10%,var(--grass) 10% 20%)}
+h1{font-size:40px;margin-bottom:18px}h2{font-size:30px}
+.pick2{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+select{width:100%;font:600 18px Barlow,sans-serif;padding:12px;border:0;border-radius:8px;background:#fff;color:var(--ink)}
+.teamline{font-size:14.5px;margin-top:6px;opacity:.9}
+.strip{display:flex;height:64px;margin-top:18px;border-radius:8px;overflow:hidden;color:var(--ink)}
+.strip div{display:flex;flex-direction:column;justify-content:center;align-items:center;transition:flex-basis .35s;flex:0 0 33.3%;line-height:1.1;font-size:13.5px;white-space:nowrap;overflow:hidden}
+.strip b{font:700 25px "Barlow Condensed",sans-serif}
+.h{background:#fff}.d{background:#b9d3c2}.a{background:var(--card)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.match{background:#fff;color:var(--ink);border-radius:10px;padding:16px 18px;margin-top:14px}
+.match header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.match .big{font-size:24px}.when{font-size:14px;color:#4c5a4c}
+.row{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin-top:8px;font-size:14.5px}
+.bar{display:flex;height:26px;border-radius:5px;overflow:hidden;font-weight:600;font-size:13.5px}
+.bar span{display:flex;align-items:center;justify-content:center}
+.bar .h{background:var(--grass);color:#fff}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+button{font:600 15.5px Barlow,sans-serif;min-height:44px;border:2px solid #cfd8cf;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:4px 8px}
+button:hover:not(:disabled){border-color:var(--grass)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{cursor:default;opacity:.6}
+button:focus-visible,select:focus-visible{outline:3px solid var(--card);outline-offset:2px}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px}
+.score div{background:#14703c;border-radius:10px;padding:14px;text-align:center;line-height:1.25;font-size:15px}
+.score b{display:block;font:700 34px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.score .lead{background:var(--card);color:var(--ink)}
+.verdict{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-weight:600;font-size:14.5px}
+.verdict span{border-radius:6px;padding:5px 11px;background:#f3d9d6;color:#7a1810}.verdict .yes{background:#cfe8d6;color:#0b4a25}
+.note{font-size:14px;margin:10px 0 0;color:#8a4b00;font-weight:600}
+@media(max-width:560px){.pick2{grid-template-columns:1fr}.pick2 .big{text-align:center}.row{grid-template-columns:78px 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pitch"><div class="wrap">
+  <h1>Who wins?</h1>
+  <div class="pick2">
+    <div><select id="home" aria-label="Home team"></select><div class="teamline" id="homeinfo"></div></div>
+    <span class="big" style="font-size:24px">v</span>
+    <div><select id="away" aria-label="Away team"></select><div class="teamline" id="awayinfo"></div></div>
+  </div>
+  <div class="strip" id="strip" aria-live="polite"></div>
+</div></div>
+<div class="wrap">
+  <div class="head"><h2>Beat your own model</h2><span id="count"></span></div>
+  <p style="margin:6px 0 0">Pick each result before kickoff. Your picks lock when the match starts.</p>
+  <div class="score" id="score"></div>
+  <div id="matches"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let teams = [];
+
+// Ask the API for the chances of any two teams, then draw them.
+async function showMatchup() {
+  const home = $("home").value, away = $("away").value;
+  for (const [id, name] of [["homeinfo", home], ["awayinfo", away]]) {
+    const t = teams.find(t => t.name === name);
+    $(id).textContent = `Strength ${Math.round(t.rating)}, form ${t.form > 0 ? "+" : ""}${t.form.toFixed(1)}`;
+  }
+  if (home === away) { $("strip").replaceChildren(el("div", "h", "Pick two different teams")); $("strip").firstChild.style.flexBasis = "100%"; return; }
+  const p = await (await fetch(`/predict?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`)).json();
+  $("strip").replaceChildren(...[["h", home, p.H], ["d", "Draw", p.D], ["a", away, p.A]].map(([c, label, v]) => {
+    const box = el("div", c); box.append(el("b", "", pct(v) + "%"), label); box.style.flexBasis = v * 100 + "%"; return box;
+  }));
+}
+
+function bar(label, h, d, a) {
+  const row = el("div", "row"), b = el("div", "bar");
+  for (const [c, v] of [["h", h], ["d", d], ["a", a]]) { const s = el("span", c, pct(v)); s.style.width = v * 100 + "%"; b.append(s); }
+  row.append(el("span", "", label), b);
+  return row;
+}
+
+async function showMatches() {
+  const [matches, score] = await Promise.all(["/matches", "/score"].map(async url => (await fetch(url)).json()));
+  const best = Math.max(score.model.right, score.book.right);
+  $("score").replaceChildren(...[["You", score.you], ["Your model", score.model], ["Bookmakers", score.book]].map(([name, s]) => {
+    const box = el("div", s.played && s.played === score.model.played && s.right >= best && s.right > 0 ? "lead" : "");
+    box.append(el("b", "", s.played ? `${s.right} of ${s.played}` : "No picks yet"), name); return box;
+  }));
+  const results = new Map(score.matches.map(m => [m.Kickoff + m.HomeTeam, m]));
+  matches.sort((a, b) => a.Started - b.Started);  // matches still to come go first
+  const open = matches.filter(m => !m.Started);
+  $("count").textContent = open.length ? `${open.filter(m => m.Pick).length} of ${open.length} picked` : "";
+  $("matches").replaceChildren(...matches.map(m => {
+    const box = el("article", "match"), top = el("header"), btns = el("div", "btns");
+    const done = results.get(m.Kickoff + m.HomeTeam);
+    const when = new Date(m.Kickoff).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    top.append(el("span", "big", `${m.HomeTeam} v ${m.AwayTeam}`), el("span", "when", done ? "Full time " + done.Score : m.Started ? "Kicked off" : when));
+    box.append(top, bar("Your model", m.H, m.D, m.A), bar("Bookmakers", m.BookH, m.BookD, m.BookA));
+    if (done) {
+      const v = el("div", "verdict");
+      for (const [name, right] of [["You", done.YouRight], ["Your model", done.ModelRight], ["Bookmakers", done.BookRight]])
+        if (right !== null) v.append(el("span", right ? "yes" : "", `${name}: ${right ? "right" : "wrong"}`));
+      box.append(v);
+      return box;
+    }
+    if (Math.abs(m.H - m.BookH) >= 0.1) box.append(el("p", "note", "Your model and the bookmakers disagree on this one."));
+    for (const [code, label] of [["H", m.HomeTeam], ["D", "Draw"], ["A", m.AwayTeam]]) {
+      const b = el("button", "", label);
+      b.setAttribute("aria-pressed", m.Pick === code); b.disabled = m.Started;
+      b.onclick = async () => {
+        await fetch("/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kickoff: m.Kickoff, home: m.HomeTeam, away: m.AwayTeam, pick: code }) });
+        showMatches();
+      };
+      btns.append(b);
+    }
+    box.append(btns);
+    return box;
+  }));
+}
+
+async function start() {
+  teams = await (await fetch("/teams")).json();
+  for (const id of ["home", "away"]) { $(id).replaceChildren(...teams.map(t => new Option(t.name))); $(id).onchange = showMatchup; }
+  $("home").value = "Hull"; $("away").value = "Liverpool";
+  showMatchup(); showMatches();
+}
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,HS,AS,HST,AST,B365H,B365D,B365A
+2026-08-21,Arsenal,Coventry,3,0,H,20,4,6,1,1.2,7.0,13.0
+2026-08-22,Hull,Man United,2,0,H,8,21,4,5,8.5,5.0,1.36
+2026-08-22,Everton,Crystal Palace,2,0,H,16,11,5,4,2.15,3.5,3.3
+2026-08-22,Ipswich,Sunderland,2,1,H,10,11,3,4,2.7,3.3,2.63
+2026-08-22,Nott'm Forest,Leeds,0,1,A,12,11,2,3,2.3,3.4,3.1
+2026-08-22,Brentford,Tottenham,3,0,H,26,9,8,4,2.4,3.7,2.75
+2026-08-23,Brighton,Aston Villa,4,0,H,21,6,6,0,2.15,3.6,3.0
+2026-08-23,Man City,Bournemouth,2,1,H,13,5,6,4,1.48,4.5,6.25
+2026-08-23,Newcastle,Liverpool,2,2,D,13,27,4,7,4.0,3.8,1.9
+2026-08-24,Fulham,Chelsea,2,3,A,14,18,6,6,3.6,3.8,1.9
+2026-08-28,Crystal Palace,Man City,1,4,A,9,18,1,9,5.0,3.9,1.67
+2026-08-29,Liverpool,Nott'm Forest,2,2,D,13,12,4,3,1.5,4.5,5.75
+2026-08-29,Bournemouth,Everton,1,1,D,17,13,5,7,2.05,3.5,3.6
+2026-08-29,Coventry,Hull,0,1,A,11,6,3,2,1.9,3.5,4.2
+2026-08-29,Tottenham,Newcastle,0,2,A,17,11,6,2,2.25,3.75,2.9
+2026-08-30,Chelsea,Brighton,4,3,H,17,15,6,6,1.83,4.0,4.0
+2026-08-30,Leeds,Brentford,1,1,D,12,22,2,5,2.6,3.3,2.7
+2026-08-30,Sunderland,Fulham,1,0,H,12,11,4,0,2.4,3.2,3.1
+2026-08-30,Man United,Ipswich,5,2,H,33,9,11,5,1.42,5.0,7.0
+2026-08-31,Aston Villa,Arsenal,0,1,A,7,7,0,2,6.0,4.1,1.53
+2026-09-04,Ipswich,Liverpool,0,2,A,14,10,5,7,5.25,4.75,1.5
+2026-09-05,Newcastle,Bournemouth,2,2,D,8,17,2,5,2.1,3.6,3.3
+2026-09-05,Brentford,Sunderland,1,1,D,12,14,2,5,1.62,3.9,5.5
+2026-09-05,Brighton,Leeds,1,1,D,20,10,5,5,1.95,3.5,3.9
+2026-09-05,Fulham,Crystal Palace,2,3,A,25,10,6,5,2.3,3.25,3.25
+2026-09-05,Man City,Coventry,1,0,H,15,12,4,3,1.18,8.0,12.0
+2026-09-05,Nott'm Forest,Tottenham,0,0,D,12,11,2,0,2.4,3.4,2.9
+2026-09-05,Hull,Aston Villa,0,0,D,11,13,4,1,4.2,3.6,1.85
+2026-09-06,Everton,Man United,2,2,D,18,14,6,3,3.3,3.5,2.1
+2026-09-06,Arsenal,Chelsea,2,1,H,16,13,9,5,1.67,3.75,5.25
+2026-09-12,Aston Villa,Nott'm Forest,1,2,A,7,22,5,7,2.2,3.4,3.25
+2026-09-12,Bournemouth,Brentford,2,2,D,20,8,10,2,2.5,3.6,2.7
+2026-09-12,Chelsea,Hull,2,2,D,12,14,7,5,1.22,6.5,11.0
+2026-09-12,Crystal Palace,Ipswich,2,3,A,11,12,4,6,1.85,3.8,3.9
+2026-09-12,Liverpool,Fulham,0,0,D,14,10,3,4,1.42,5.0,6.25
+2026-09-12,Tottenham,Everton,0,0,D,14,12,2,3,2.0,3.6,3.6
+2026-09-12,Sunderland,Arsenal,0,2,A,12,11,3,5,7.5,4.1,1.48
+2026-09-13,Coventry,Brighton,0,5,A,14,22,6,7,3.8,3.9,1.9
+2026-09-13,Man United,Man City,0,1,A,16,6,3,2,3.25,3.8,2.1
+2026-09-14,Leeds,Newcastle,4,1,H,15,7,6,5,2.38,3.5,2.88
+2026-09-18,Brentford,Chelsea,3,0,H,13,12,6,2,2.55,3.8,2.45
+2026-09-19,Tottenham,Aston Villa,2,3,A,20,15,7,6,2.0,3.5,3.7
+2026-09-19,Brighton,Arsenal,3,0,H,17,11,5,2,5.0,3.9,1.67
+2026-09-19,Everton,Ipswich,1,0,H,21,13,2,4,1.75,3.8,4.5
+2026-09-19,Newcastle,Hull,2,1,H,12,22,5,4,1.6,4.33,5.0
+2026-09-19,Nott'm Forest,Coventry,0,1,A,24,10,3,3,1.57,4.0,5.75
+2026-09-20,Bournemouth,Liverpool,0,1,A,9,12,2,3,3.2,3.8,2.1
+2026-09-20,Leeds,Crystal Palace,0,0,D,13,12,2,4,1.73,3.9,4.75
+2026-09-20,Man City,Sunderland,5,3,H,16,17,6,9,1.3,5.5,9.0
+2026-09-20,Fulham,Man United,1,1,D,12,29,6,6,3.5,3.8,2.0
+2026-10-10,Arsenal,Leeds,2,1,H,13,11,6,5,1.4,5.0,7.5
+2026-10-10,Aston Villa,Brentford,2,2,D,20,14,7,4,2.63,3.5,2.6
+2026-10-10,Chelsea,Bournemouth,5,1,H,10,9,6,4,1.65,4.33,4.5
+2026-10-10,Ipswich,Fulham,2,1,H,11,13,5,5,2.8,3.4,2.5
+2026-10-10,Sunderland,Brighton,0,2,A,12,13,3,4,3.1,3.5,2.25
+2026-10-10,Man United,Tottenham,1,1,D,12,12,4,3,1.7,4.2,4.5
+2026-10-11,Crystal Palace,Nott'm Forest,3,1,H,13,24,7,6,2.7,3.2,2.7
+2026-10-11,Hull,Everton,2,2,D,9,15,5,7,3.7,3.4,2.05
+2026-10-11,Liverpool,Man City,0,3,A,13,15,6,4,2.7,3.6,2.45
+2026-10-12,Coventry,Newcastle,4,1,H,9,19,6,6,3.3,3.7,2.1
+2026-10-17,Everton,Chelsea,0,2,A,6,18,5,7,3.2,3.8,2.1
+2026-10-17,Brentford,Liverpool,1,2,A,10,21,2,5,2.3,3.75,2.88
+2026-10-17,Fulham,Hull,1,0,H,18,5,6,0,1.73,3.9,4.5
+2026-10-17,Man City,Ipswich,3,2,H,19,8,6,3,1.22,7.0,11.0
+2026-10-17,Newcastle,Aston Villa,0,1,A,16,15,1,3,2.25,3.6,3.0
+2026-10-18,Bournemouth,Sunderland,2,0,H,29,3,6,0,2.05,3.5,3.6
+2026-10-18,Brighton,Crystal Palace,5,0,H,17,5,9,1,1.53,4.5,5.5
+2026-10-18,Leeds,Man United,1,1,D,12,13,5,3,2.35,3.6,2.9
+2026-10-18,Nott'm Forest,Arsenal,0,1,A,14,9,2,1,6.0,3.9,1.6
+2026-10-19,Tottenham,Coventry,3,1,H,16,12,5,1,1.45,4.5,7.0
+2026-10-23,Ipswich,Nott'm Forest,1,1,D,7,17,3,5,3.1,3.4,2.3
+2026-10-24,Aston Villa,Man City,2,1,H,8,15,2,7,5.0,4.33,1.62
+2026-10-24,Arsenal,Everton,2,0,H,20,8,4,3,1.4,4.6,8.0
+2026-10-24,Coventry,Fulham,0,1,A,13,12,2,3,3.2,3.4,2.25
+2026-10-24,Chelsea,Tottenham,0,2,A,7,15,4,4,1.7,4.0,4.5
+2026-10-25,Crystal Palace,Newcastle,0,2,A,17,10,4,2,2.9,3.6,2.3
+2026-10-25,Hull,Brentford,1,1,D,12,14,2,6,5.0,3.8,1.7
+2026-10-25,Liverpool,Brighton,2,0,H,13,17,4,1,2.1,3.6,3.4
+2026-10-25,Man United,Bournemouth,0,3,A,17,10,5,4,2.15,3.6,3.25
+2026-10-25,Sunderland,Leeds,0,0,D,15,11,4,4,3.1,3.2,2.4
+2026-10-31,Chelsea,Man United,2,0,H,19,12,10,5,1.83,3.8,4.1
+2026-10-31,Bournemouth,Leeds,2,0,H,11,10,5,1,2.1,3.4,3.5
+2026-10-31,Brentford,Nott'm Forest,2,0,H,7,15,1,1,2.05,3.6,3.5
+2026-10-31,Coventry,Sunderland,3,1,H,12,17,4,2,3.2,3.4,2.25
+2026-10-31,Hull,Ipswich,2,2,D,9,15,3,3,2.6,3.4,2.7
+2026-10-31,Man City,Brighton,0,1,A,21,7,6,3,1.6,4.5,4.75
+2026-10-31,Tottenham,Crystal Palace,2,0,H,34,2,9,1,1.53,4.5,5.5
+2026-10-31,Aston Villa,Fulham,1,1,D,16,14,3,5,1.91,3.75,3.8
+2026-11-01,Liverpool,Arsenal,0,1,A,17,10,0,3,2.9,3.4,2.4
+2026-11-02,Newcastle,Everton,0,1,A,17,16,2,5,2.3,3.5,3.0
+2026-11-06,Everton,Coventry,3,1,H,15,15,7,4,1.7,4.0,4.75
+2026-11-07,Leeds,Tottenham,1,0,H,16,7,4,4,2.7,3.3,2.6
+2026-11-07,Arsenal,Hull,1,0,H,21,7,10,2,1.17,7.5,15.0
+2026-11-07,Fulham,Newcastle,1,1,D,11,9,5,5,2.05,3.6,3.4
+2026-11-07,Nott'm Forest,Man City,3,1,H,11,12,5,4,4.75,4.0,1.7
+2026-11-08,Brighton,Brentford,2,0,H,20,5,6,0,1.9,3.8,3.7
+2026-11-08,Crystal Palace,Liverpool,1,3,A,19,20,7,8,5.5,4.33,1.57
+2026-11-08,Ipswich,Bournemouth,1,2,A,10,15,2,4,3.8,3.75,1.91
+2026-11-08,Sunderland,Chelsea,1,0,H,9,10,2,4,3.9,3.6,1.91
+2026-11-08,Man United,Aston Villa,4,4,D,26,12,9,6,2.1,3.6,3.3
+2026-11-21,Man City,Fulham,1,1,D,15,5,3,4,1.36,5.25,7.0
+2026-11-21,Aston Villa,Sunderland,0,0,D,19,7,7,1,1.75,3.8,4.5
+2026-11-21,Bournemouth,Nott'm Forest,2,0,H,19,18,7,1,1.91,3.5,4.0
+2026-11-21,Chelsea,Leeds,1,4,A,14,21,3,8,1.85,3.7,4.0
+2026-11-21,Coventry,Crystal Palace,3,2,H,11,14,7,5,2.5,3.5,2.75
+2026-11-21,Tottenham,Ipswich,2,0,H,18,11,9,3,1.53,4.33,5.5
+2026-11-21,Newcastle,Arsenal,2,2,D,12,13,3,4,5.75,4.2,1.57
+2026-11-22,Hull,Brighton,2,0,H,11,15,5,8,6.5,4.33,1.5
+2026-11-22,Liverpool,Man United,4,0,H,28,10,11,3,1.7,4.2,4.33
+2026-11-23,Brentford,Everton,4,0,H,21,4,7,2,2.15,3.5,3.3
+2026-11-27,Nott'm Forest,Chelsea,3,2,H,10,9,7,3,2.4,3.3,2.9
+2026-11-28,Leeds,Coventry,3,0,H,22,8,6,3,1.48,4.33,6.5
+2026-11-28,Man United,Brentford,0,4,A,25,12,8,4,2.1,3.75,3.25
+2026-11-28,Ipswich,Aston Villa,2,2,D,14,21,5,8,3.6,3.75,1.95
+2026-11-29,Everton,Liverpool,1,1,D,14,21,4,3,4.5,3.8,1.75
+2026-11-29,Brighton,Newcastle,0,1,A,26,6,8,2,1.57,4.5,5.25
+2026-11-29,Crystal Palace,Hull,2,3,A,9,11,4,5,1.9,3.7,3.9
+2026-11-29,Fulham,Bournemouth,1,2,A,8,11,3,6,2.8,3.3,2.5
+2026-11-29,Sunderland,Tottenham,0,2,A,7,10,1,4,3.75,3.5,2.0
+2026-11-29,Arsenal,Man City,2,2,D,13,15,5,5,2.0,3.6,3.7
+2026-12-01,Coventry,Ipswich,2,0,H,21,13,8,2,2.5,3.5,2.75
+2026-12-02,Chelsea,Crystal Palace,2,1,H,24,9,10,2,1.57,4.5,5.0
+2026-12-02,Hull,Nott'm Forest,1,1,D,17,12,6,4,3.9,3.5,1.95
+2026-12-02,Liverpool,Sunderland,2,1,H,27,10,7,2,1.3,5.5,10.0
+2026-12-02,Man City,Leeds,2,0,H,11,9,3,1,1.62,4.2,5.0
+2026-12-02,Aston Villa,Everton,2,1,H,14,14,4,3,1.95,3.75,3.6
+2026-12-02,Bournemouth,Brighton,0,0,D,13,15,4,3,2.15,3.5,3.3
+2026-12-02,Brentford,Arsenal,1,1,D,13,17,4,6,3.9,3.6,1.91
+2026-12-02,Newcastle,Man United,2,1,H,12,13,5,3,2.25,3.9,2.8
+2026-12-03,Tottenham,Fulham,1,1,D,12,9,1,2,1.73,3.6,5.0
+2026-12-05,Chelsea,Liverpool,3,0,H,23,9,10,2,3.4,3.8,2.0
+2026-12-05,Aston Villa,Crystal Palace,3,3,D,22,5,7,4,1.65,4.2,5.0
+2026-12-05,Bournemouth,Hull,0,2,A,24,6,8,4,1.4,5.0,7.0
+2026-12-05,Leeds,Ipswich,2,1,H,10,6,3,1,1.45,4.75,6.25
+2026-12-05,Man United,Coventry,3,1,H,25,10,10,6,1.5,4.75,5.5
+2026-12-05,Nott'm Forest,Brighton,0,0,D,14,16,2,1,3.0,3.4,2.38
+2026-12-05,Brentford,Man City,1,1,D,14,17,4,7,3.4,4.0,1.95
+2026-12-06,Everton,Fulham,2,2,D,20,15,6,6,2.35,3.3,3.1
+2026-12-06,Newcastle,Sunderland,0,1,A,20,5,4,3,1.73,3.9,4.33
+2026-12-06,Tottenham,Arsenal,1,1,D,13,10,4,4,4.1,3.5,1.91
+2026-12-12,Fulham,Brentford,0,2,A,22,13,7,4,3.1,3.5,2.25
+2026-12-12,Ipswich,Newcastle,0,3,A,13,12,2,3,3.75,3.6,1.95
+2026-12-12,Liverpool,Leeds,0,0,D,18,12,7,1,1.85,3.7,4.1
+2026-12-12,Man City,Chelsea,3,3,D,15,7,6,3,1.62,4.5,4.75
+2026-12-13,Arsenal,Bournemouth,4,1,H,13,18,8,3,1.57,3.9,6.0
+2026-12-13,Brighton,Everton,2,1,H,18,13,6,3,1.7,3.8,5.0
+2026-12-13,Sunderland,Nott'm Forest,2,2,D,13,13,3,5,3.8,3.1,2.15
+2026-12-13,Coventry,Aston Villa,0,6,A,14,17,0,8,3.75,3.6,1.95
+2026-12-13,Crystal Palace,Man United,2,1,H,9,25,4,8,3.1,3.8,2.15
+2026-12-14,Hull,Tottenham,2,0,H,11,21,5,6,4.75,3.7,1.73
+2026-12-19,Brentford,Newcastle,1,4,A,16,19,3,10,1.95,3.9,3.5
+2026-12-19,Bournemouth,Coventry,1,1,D,22,7,8,3,1.38,5.0,7.5
+2026-12-19,Leeds,Fulham,3,0,H,15,5,7,2,1.8,3.7,4.33
+2026-12-19,Man City,Hull,2,1,H,25,6,5,4,1.25,6.5,9.5
+2026-12-19,Liverpool,Tottenham,2,1,H,21,18,7,7,1.83,3.9,4.1
+2026-12-20,Brighton,Ipswich,4,0,H,26,6,9,4,1.3,5.75,8.5
+2026-12-20,Nott'm Forest,Everton,2,1,H,18,8,5,3,2.15,3.3,3.5
+2026-12-20,Sunderland,Crystal Palace,2,2,D,16,7,5,4,2.3,3.3,3.2
+2026-12-20,Arsenal,Man United,3,2,H,11,16,6,6,1.38,5.5,6.5
+2026-12-21,Chelsea,Aston Villa,0,2,A,19,8,5,3,2.0,3.8,3.4

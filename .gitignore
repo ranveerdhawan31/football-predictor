@@ -1,0 +1,12 @@
+# Files the code creates again by itself
+football.db
+model.joblib
+__pycache__/
+
+# Practice scripts
+explore.py
+mini.py
+real.py
+queries.py
+
+.DS_Store
