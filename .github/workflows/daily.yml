@@ -1,0 +1,63 @@
+# Runs the whole project by itself: twice a day, and after every push.
+name: Update and publish
+
+on:
+  schedule:
+    - cron: "23 6,18 * * *"  # 6:23 and 18:23 UTC
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # save new results and predictions
+  pages: write      # publish the page
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Build and test before touching the record
+        run: |
+          python run.py build
+          python -m pytest -q
+
+      - name: Get new results, fixtures and odds
+        id: download
+        continue-on-error: true  # if the data site is down, still publish what we have
+        run: python run.py update
+
+      - name: Forecast, and add new predictions to the record
+        run: python run.py publish
+
+      - name: Save the record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Update results and predictions" && git push)
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publish the page
+        id: publish
+        uses: actions/deploy-pages@v4
+
+      - name: Fail if the download failed
+        if: steps.download.outcome == 'failure'
+        run: exit 1
