@@ -4,7 +4,7 @@ import math
 import pandas as pd
 
 from predictor import DATA
-from predictor.record import MATCH
+from predictor.record import match_ids
 
 
 def result_letter(home_goals, away_goals):
@@ -24,25 +24,36 @@ def penalty(chance):
 
 def finished_matches(record, results):
     """Mark every prediction that was made before kickoff and now has a result."""
+    scores = {match: row for match, row in zip(match_ids(results, "Date"), results.itertuples())}
     done = []
-    for m in record.merge(results, on=MATCH).itertuples():
-        if m.PredictedAt[:19] >= m.Kickoff[:19]:
-            continue  # too late to count
-        result = result_letter(m.FTHG, m.FTAG)
-        model = {"H": m.H, "D": m.D, "A": m.A}
-        book = {"H": m.BookH, "D": m.BookD, "A": m.BookA}
-        done.append({"kickoff": m.Kickoff, "home": m.HomeTeam, "away": m.AwayTeam,
-                     "score": [m.FTHG, m.FTAG], "result": result,
-                     "model": list(model.values()), "bookmakers": list(book.values()),
-                     "modelRight": favourite(model) == result, "bookmakersRight": favourite(book) == result,
-                     "modelPenalty": penalty(model[result]), "bookmakersPenalty": penalty(book[result])})
+    for match, p in zip(match_ids(record, "Kickoff"), record.itertuples()):
+        real = scores.get(match)
+        if real is None:
+            continue
+        # Too late if it was made after kickoff, or if the match was brought forward to an earlier day.
+        if p.PredictedAt[:19] >= p.Kickoff[:19] or p.PredictedAt[:10] > real.Date:
+            continue
+        result = result_letter(real.FTHG, real.FTAG)
+        model = {"H": p.H, "D": p.D, "A": p.A}
+        book = {"H": p.BookH, "D": p.BookD, "A": p.BookA}
+        done.append({"date": real.Date, "home": p.HomeTeam, "away": p.AwayTeam, "score": [real.FTHG, real.FTAG],
+                     "version": p.Model.split()[0], "model": model[result], "bookmakers": book[result],
+                     "modelRight": favourite(model) == result, "bookmakersRight": favourite(book) == result})
     return done
 
 
 def scoreboard():
+    """Marks for each version of the model, because a new version starts from zero."""
     done = finished_matches(pd.read_csv(DATA / "predictions.csv"), pd.read_csv(DATA / "results.csv"))
-    board = {"matches": done, "played": len(done)}
-    for who in ["model", "bookmakers"]:
-        board[who] = {"right": sum(m[f"{who}Right"] for m in done),
-                      "penalty": sum(m[f"{who}Penalty"] for m in done) / len(done) if done else None}
-    return board
+    board = {}
+    for m in done:
+        total = board.setdefault(m["version"], {"played": 0, "model": {"right": 0, "penalty": 0},
+                                                "bookmakers": {"right": 0, "penalty": 0}})
+        total["played"] += 1
+        for who in ["model", "bookmakers"]:
+            total[who]["right"] += m[f"{who}Right"]
+            total[who]["penalty"] += penalty(m[who])
+    for total in board.values():
+        for who in ["model", "bookmakers"]:
+            total[who]["penalty"] /= total["played"]
+    return {"matches": done, "versions": board}

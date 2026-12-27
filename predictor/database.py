@@ -24,6 +24,13 @@ ORDER BY Points DESC, GoalDifference DESC, Goals DESC, Team
 """
 
 
+def season_of(day):
+    """A season starts in August. "2026-12-26" -> "2627"."""
+    year, month = int(day[2:4]), int(day[5:7])
+    start = year if month >= 8 else year - 1
+    return f"{start:02d}{start + 1:02d}"
+
+
 def build():
     """Read every season file and save two tables: matches and played."""
     files = sorted(DATA.glob("E0_*.csv"))
@@ -32,11 +39,9 @@ def build():
 
     # Scores can reach results.csv a day or two before the full match stats arrive.
     # The league table should count them straight away, so "played" holds both.
-    latest = files[-1].stem.replace("E0_", "")
-    scores = pd.read_csv(DATA / "results.csv").assign(Season=latest, Date=lambda r: r["Kickoff"].str[:10])
+    scores = pd.read_csv(DATA / "results.csv")
+    scores["Season"] = [season_of(day) for day in scores["Date"]]
     columns = ["Season", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]
-    opening_day = matches.loc[matches["Season"] == latest, "Date"].min()
-    scores = scores[scores["Date"] >= opening_day]
     played = pd.concat([matches[columns], scores[columns]]).drop_duplicates(["Season", "HomeTeam", "AwayTeam"])
 
     with closing(sqlite3.connect(DATABASE)) as db:

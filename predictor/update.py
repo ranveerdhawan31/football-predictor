@@ -8,18 +8,13 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from predictor import DATA
-from predictor.record import MATCH
+from predictor.database import season_of
+from predictor.record import match_ids
 
-SITE = "https://www.football-data.co.uk"
+SOURCE = "https://www.football-data.co.uk"
 WHO = {"User-Agent": "football-predictor (github.com/ranveerdhawan31/football-predictor)"}
 COLUMNS = ["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR", "HS", "AS", "HST", "AST", "B365H", "B365D", "B365A"]
 ODDS = ["B365H", "B365D", "B365A"]
-
-
-def season_code(today):
-    """A season starts in August. December 2026 -> "2627"."""
-    start = today.year if today.month >= 8 else today.year - 1
-    return f"{start % 100:02d}{(start + 1) % 100:02d}"
 
 
 def kickoff_utc(day, time):
@@ -41,27 +36,24 @@ def clean_fixtures(raw):
     """Premier League matches that have odds."""
     e0 = raw[raw["Div"] == "E0"].dropna(subset=["Date", "Time", *ODDS])
     kickoff = [kickoff_utc(d, t) for d, t in zip(e0["Date"], e0["Time"])]
-    return e0.assign(Kickoff=kickoff)[MATCH + ODDS]
+    return e0.assign(Kickoff=kickoff)[["Kickoff", "HomeTeam", "AwayTeam", *ODDS]]
 
 
-def new_results(record, results, season):
+def new_results(record, results, season, code):
     """Find the final score of every match we predicted that is still missing one."""
-    known = set(results[MATCH].itertuples(index=False, name=None))
-    scores = {(m.HomeTeam, m.AwayTeam, m.Date): (m.FTHG, m.FTAG) for m in season.itertuples()}
-    rows = []
-    for match in record[MATCH].itertuples(index=False, name=None):
-        score = scores.get((match[1], match[2], match[0][:10]))
-        if match not in known and score:
-            rows.append([*match, *score])
+    known = set(match_ids(results, "Date"))
+    wanted = {match for match in match_ids(record, "Kickoff") if match[0] == code} - known
+    rows = [[m.Date, m.HomeTeam, m.AwayTeam, m.FTHG, m.FTAG] for m in season.itertuples()
+            if (code, m.HomeTeam, m.AwayTeam) in wanted]
     return pd.DataFrame(rows, columns=results.columns)
 
 
 def download(address):
-    return pd.read_csv(f"{SITE}/{address}", storage_options=WHO, encoding_errors="replace")
+    return pd.read_csv(f"{SOURCE}/{address}", storage_options=WHO, encoding_errors="replace")
 
 
 def main():
-    code = season_code(date.today())
+    code = season_of(date.today().isoformat())
     file = DATA / f"E0_{code}.csv"
     season = clean_season(download(f"mmz4281/{code}/E0.csv"))
     before = len(pd.read_csv(file)) if file.exists() else 0
@@ -73,8 +65,8 @@ def main():
     clean_fixtures(download("fixtures.csv")).to_csv(DATA / "fixtures.csv", index=False)
 
     results = pd.read_csv(DATA / "results.csv")
-    new = new_results(pd.read_csv(DATA / "predictions.csv"), results, season)
+    new = new_results(pd.read_csv(DATA / "predictions.csv"), results, season, code)
     if len(new):
-        pd.concat([results, new]).sort_values(MATCH).to_csv(DATA / "results.csv", index=False)
+        pd.concat([results, new]).sort_values(["Date", "HomeTeam"]).to_csv(DATA / "results.csv", index=False)
     print(f"{len(season) - before} new matches, {len(new)} new results for our predictions.")
 

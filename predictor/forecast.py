@@ -4,8 +4,8 @@ from dataclasses import dataclass
 import pandas as pd
 
 from predictor.features import build_features
-from predictor.model import GoalModel
-from predictor.season import simulate, summarise
+from predictor.model import GoalModel, outcome_chances, score_grid
+from predictor.season import remaining_matches, simulate, summarise
 
 TEAMS = 20
 ROUND = 10  # matches in one full round
@@ -17,6 +17,7 @@ class Forecast:
     played: pd.DataFrame  # scores so far
     strengths: dict       # team -> rating and shots
     goals: dict           # (home, away) -> expected goals for each side
+    schedule: dict        # team -> points per match an average team would take from its matches left
     teams: list           # one summary per team, best first
 
 
@@ -26,13 +27,32 @@ def current_season(matches):
                if len(set(rows["HomeTeam"]) | set(rows["AwayTeam"])) == TEAMS)
 
 
+def schedules(model, strengths, left):
+    """How hard is each team's schedule? Give it to an average team and count the points.
+
+    Comparing opponents' ratings alone would be unfair: home matches are easier, and the best
+    team never has to play itself.
+    """
+    average = {key: sum(s[key] for s in strengths.values()) / len(strengths) for key in ["rating", "shots"]}
+    goals = model.every_pairing({**strengths, "average": average})
+    points = {team: [] for team in strengths}
+    for home, away in left:
+        win, draw, _ = outcome_chances(score_grid(*goals["average", away]))
+        points[home].append(3 * win + draw)
+        _, draw, win = outcome_chances(score_grid(*goals[home, "average"]))
+        points[away].append(3 * win + draw)
+    return {team: float(sum(p) / len(p)) if p else 0.0 for team, p in points.items()}
+
+
 def make_forecast(matches, played, season):
     """matches: everything known, with stats. played: this season's scores."""
     # In August the next season may have started, but only for some teams. Ignore it until all have played.
     features, strengths = build_features(matches[matches["Season"] <= season])
-    goals = GoalModel().fit(features).every_pairing(strengths)
-    summary = summarise(*simulate(strengths, played, lambda home, away: goals[home, away]))
-    return Forecast(season, played, strengths, goals, sorted(summary, key=lambda t: -t["points"]))
+    model = GoalModel().fit(features)
+    goals = model.every_pairing(strengths)
+    summary = summarise(simulate(strengths, played, goals))
+    schedule = schedules(model, strengths, remaining_matches(strengths, played))
+    return Forecast(season, played, strengths, goals, schedule, sorted(summary, key=lambda t: -t["points"]))
 
 
 def forecast_history(matches, season):

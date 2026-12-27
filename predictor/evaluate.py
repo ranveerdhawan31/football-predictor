@@ -1,17 +1,22 @@
-"""Two honest tests, both on matches the model had not seen.
+"""Two tests. In both, the model only learns from matches played before the ones it predicts.
 
 1. Single matches: is it as good as the bookmakers?
 2. Whole seasons: stop a past season halfway, forecast the rest, compare with what happened.
+
+The settings in features.py were chosen on five of the seasons in the second test, so its
+result is also given for the seasons that had no part in that choice.
 """
 import numpy as np
 import pandas as pd
 
 from predictor.features import build_features
 from predictor.model import GoalModel
-from predictor.season import simulate, summarise
+from predictor.season import Table, simulate, summarise
 
-TEST_SEASONS = ["2425", "2526"]  # kept aside. Settings were chosen on 2019/20 to 2023/24.
-HALFWAY = 190                    # a season has 380 matches
+SETTINGS_SEASONS = ["1920", "2021", "2122", "2223", "2324"]
+TEST_SEASONS = ["2425", "2526"]
+MATCHES = 380  # in one season
+HALFWAY = MATCHES // 2
 RESULTS = ["H", "D", "A"]
 
 
@@ -55,48 +60,44 @@ def match_test(matches):
             "honesty": honesty(chances, test["FTR"])}
 
 
-def final_table(season):
-    """Real points and position of every team."""
-    home = pd.DataFrame({"team": season["HomeTeam"], "scored": season["FTHG"], "conceded": season["FTAG"]})
-    away = pd.DataFrame({"team": season["AwayTeam"], "scored": season["FTAG"], "conceded": season["FTHG"]})
-    sides = pd.concat([home, away])
-    sides["points"] = np.select([sides["scored"] > sides["conceded"], sides["scored"] == sides["conceded"]], [3, 1], 0)
-    sides["difference"] = sides["scored"] - sides["conceded"]
-    table = sides.groupby("team").agg(points=("points", "sum"), difference=("difference", "sum"),
-                                      scored=("scored", "sum"), played=("points", "size"))
-    table = table.sort_values(["points", "difference", "scored"], ascending=False)
-    return table.assign(position=range(1, len(table) + 1))
-
-
 def halfway_forecast(matches, season):
     """Forget everything after the halfway point, then forecast the final table."""
     whole = matches[matches["Season"] == season]
-    first_half = whole.iloc[:HALFWAY]
-    features, strengths = build_features(pd.concat([matches[matches["Season"] < season], first_half]))
+    half = whole.iloc[:HALFWAY]
+    features, strengths = build_features(pd.concat([matches[matches["Season"] < season], half]))
     goals = GoalModel().fit(features).every_pairing(strengths)
-    forecast = summarise(*simulate(strengths, first_half, lambda h, a: goals[h, a]))
+    forecast = summarise(simulate(strengths, half, goals))
 
-    real, half = final_table(whole), final_table(first_half)
-    return [{**team, "season": season, "real": int(real.points[team["team"]]),
-             "realPosition": int(real.position[team["team"]]),
-             "halfwayPosition": int(half.position[team["team"]]),
-             "samePace": float(half.points[team["team"]] / half.played[team["team"]] * 38)} for team in forecast]
+    final, halfway = Table(strengths).add_played(whole), Table(strengths).add_played(half)
+    final_places, halfway_places = final.places()[0], halfway.places()[0]
+    games = pd.concat([half["HomeTeam"], half["AwayTeam"]]).value_counts()
+    return [{**team, "season": season,
+             "real": int(final.points[0, i]), "realPlace": int(final_places[i]),
+             "halfwayPlace": int(halfway_places[i]),
+             "samePace": float(halfway.points[0, i] / games[team["team"]] * 38)}
+            for i, team in enumerate(forecast)]
+
+
+def average_miss(teams, guess):
+    return float(np.mean([abs(t[guess] - t["real"]) for t in teams]))
 
 
 def season_test(matches, first="1819"):
     """Every finished season with at least two earlier seasons to learn from."""
     sizes = matches.groupby("Season").size()
-    seasons = [s for s in sizes.index if s >= first and sizes[s] == 380]
+    seasons = [s for s in sizes.index if s >= first and sizes[s] == MATCHES]
     teams = [row for s in seasons for row in halfway_forecast(matches, s)]
-    champions = [t for t in teams if t["realPosition"] == 1]
+    unseen = [t for t in teams if t["season"] not in SETTINGS_SEASONS]
+    champions = [t for t in teams if t["realPlace"] == 1]
     favourites = {s: max((t for t in teams if t["season"] == s), key=lambda t: t["title"])["team"] for s in seasons}
     return {
         "seasons": len(seasons), "teams": len(teams),
-        "miss": float(np.mean([abs(t["points"] - t["real"]) for t in teams])),
-        "samePaceMiss": float(np.mean([abs(t["samePace"] - t["real"]) for t in teams])),
+        "miss": average_miss(teams, "points"), "samePaceMiss": average_miss(teams, "samePace"),
+        "unseenSeasons": len({t["season"] for t in unseen}),
+        "unseenMiss": average_miss(unseen, "points"), "unseenSamePaceMiss": average_miss(unseen, "samePace"),
         "insideRange": float(np.mean([t["low"] <= t["real"] <= t["high"] for t in teams])),
         "champions": sum(favourites[t["season"]] == t["team"] for t in champions),
-        "leadersWhoWon": sum(t["halfwayPosition"] == 1 for t in champions),
+        "leadersWhoWon": sum(t["halfwayPlace"] == 1 for t in champions),
         "each": [{"season": t["season"], "team": t["team"], "forecast": round(t["points"], 1), "real": t["real"]}
                  for t in teams],
     }

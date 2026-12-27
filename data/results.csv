@@ -1,8 +1,8 @@
-Kickoff,HomeTeam,AwayTeam,FTHG,FTAG
-2026-12-26T12:30:00Z,Aston Villa,Leeds,2,0
-2026-12-26T15:00:00Z,Everton,Sunderland,0,2
-2026-12-26T15:00:00Z,Fulham,Brighton,0,4
-2026-12-26T15:00:00Z,Ipswich,Brentford,0,0
-2026-12-26T15:00:00Z,Tottenham,Bournemouth,1,0
-2026-12-26T17:30:00Z,Hull,Liverpool,1,1
-2026-12-26T20:00:00Z,Newcastle,Man City,1,2
+Date,HomeTeam,AwayTeam,FTHG,FTAG
+2026-12-26,Aston Villa,Leeds,2,0
+2026-12-26,Everton,Sunderland,0,2
+2026-12-26,Fulham,Brighton,0,4
+2026-12-26,Ipswich,Brentford,0,0
+2026-12-26,Tottenham,Bournemouth,1,0
+2026-12-26,Hull,Liverpool,1,1
+2026-12-26,Newcastle,Man City,1,2

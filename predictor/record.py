@@ -3,12 +3,16 @@
 data/predictions.csv  one line per match, written once
 data/forecasts.csv    the season forecast, one block each time new scores come in
 Git keeps the time of every change, so anyone can check.
+
+Two teams meet once a season at each ground, so season + home + away names a match.
+If a match is moved to another day, its first prediction still stands.
 """
 from datetime import datetime, timezone
 
 import pandas as pd
 
 from predictor import DATA
+from predictor.database import season_of
 from predictor.evaluate import bookmaker_chances
 from predictor.model import likely_score, outcome_chances, score_grid
 
@@ -16,21 +20,28 @@ PREDICTIONS = DATA / "predictions.csv"
 FORECASTS = DATA / "forecasts.csv"
 FORECAST_COLUMNS = ["SavedAt", "Played", "Team", "Points", "Title", "TopFour", "Relegated"]
 VERSION = "v2 goals"
-MATCH = ["Kickoff", "HomeTeam", "AwayTeam"]
+
+
+def match_ids(rows, day):
+    """Season, home and away for every row. day is the name of the date column."""
+    return [(season_of(d), h, a) for d, h, a in zip(rows[day], rows["HomeTeam"], rows["AwayTeam"])]
+
+
+def has_started(kickoff, now):
+    return datetime.fromisoformat(kickoff.replace("Z", "+00:00")) <= now
 
 
 def new_predictions(fixtures, record, goals, now):
     """Predict matches that haven't started and aren't in the record yet."""
-    done = set(record[MATCH].itertuples(index=False, name=None))
+    done = set(match_ids(record, "Kickoff"))
     rows = []
-    for fixture, book in zip(fixtures.itertuples(), bookmaker_chances(fixtures)):
-        match = (fixture.Kickoff, fixture.HomeTeam, fixture.AwayTeam)
-        started = datetime.fromisoformat(fixture.Kickoff.replace("Z", "+00:00")) <= now
-        if started or match in done or match[1:] not in goals:
+    for match, kickoff, book in zip(match_ids(fixtures, "Kickoff"), fixtures["Kickoff"], bookmaker_chances(fixtures)):
+        teams = match[1:]
+        if match in done or has_started(kickoff, now) or teams not in goals:
             continue
-        grid = score_grid(*goals[match[1:]])
-        rows.append([*match, *(round(float(c), 4) for c in outcome_chances(grid)), *(round(float(c), 4) for c in book),
-                     now.isoformat(timespec="seconds"), VERSION, likely_score(grid)])
+        grid = score_grid(*goals[teams])
+        chances = [round(float(c), 4) for c in [*outcome_chances(grid), *book]]
+        rows.append([kickoff, *teams, *chances, now.isoformat(timespec="seconds"), VERSION, likely_score(grid)])
     return pd.DataFrame(rows, columns=record.columns)
 
 
@@ -38,7 +49,7 @@ def save_predictions(goals):
     record = pd.read_csv(PREDICTIONS)
     new = new_predictions(pd.read_csv(DATA / "fixtures.csv"), record, goals, datetime.now(timezone.utc))
     if len(new):
-        pd.concat([record, new]).sort_values(MATCH).to_csv(PREDICTIONS, index=False)
+        pd.concat([record, new]).sort_values(["Kickoff", "HomeTeam"]).to_csv(PREDICTIONS, index=False)
     return len(new)
 
 

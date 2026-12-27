@@ -1,13 +1,15 @@
 """Builds the public page: copies web/ and writes everything it shows into data.json."""
 import json
 import shutil
+from collections import Counter
 
 import pandas as pd
 
 from predictor import DATA, SITE, WEB
 from predictor.evaluate import match_test, season_test
-from predictor.season import RUNS, remaining_matches
+from predictor.record import match_ids
 from predictor.score import scoreboard
+from predictor.season import RUNS, remaining_matches
 
 SHOWN = ["points", "low", "high", "title", "topFour", "relegated"]
 OPTA = {"date": "2026-12-25",
@@ -29,8 +31,8 @@ def team_pages(forecast, table, history, left):
     """Everything about each team, best forecast first."""
     ratings = {t: s["rating"] for t, s in forecast.strengths.items()}
     shots = {t: s["shots"] for t, s in forecast.strengths.items()}
-    opponents = {t: [a if h == t else h for h, a in left if t in (h, a)] for t in ratings}
-    difficulty = {t: sum(ratings[o] for o in names) / len(names) if names else 0 for t, names in opponents.items()}
+    hardness = {t: -points for t, points in forecast.schedule.items()}
+    to_play = Counter(team for match in left for team in match)
     rows = table.set_index("Team")
 
     pages = []
@@ -42,20 +44,23 @@ def team_pages(forecast, table, history, left):
             "difference": int(row.GoalDifference), "goals": int(row.Goals),
             **{k: round(t[k], 4) for k in SHOWN}, "places": [round(p, 4) for p in t["places"]],
             "ratingRank": rank(ratings, name), "shotsRank": rank(shots, name),
-            "difficultyRank": rank(difficulty, name), "left": len(opponents[name]),
+            "scheduleRank": rank(hardness, name), "left": to_play[name],
             "history": [{"date": h["date"], **{k: round(h["teams"][name][k], 4) for k in SHOWN}} for h in history],
             "last": last_matches(forecast.played, name),
         })
     return pages
 
 
-def next_matches(finished):
-    """Predictions still waiting for a result."""
-    record = pd.read_csv(DATA / "predictions.csv")
-    done = {(m["home"], m["away"], m["kickoff"]) for m in finished}
-    return [{"kickoff": m.Kickoff, "home": m.HomeTeam, "away": m.AwayTeam,
-             "model": [m.H, m.D, m.A], "bookmakers": [m.BookH, m.BookD, m.BookA]}
-            for m in record.itertuples() if (m.HomeTeam, m.AwayTeam, m.Kickoff) not in done]
+def next_matches():
+    """Predictions still waiting for a result, at the newest known kickoff time."""
+    record, fixtures = pd.read_csv(DATA / "predictions.csv"), pd.read_csv(DATA / "fixtures.csv")
+    done = set(match_ids(pd.read_csv(DATA / "results.csv"), "Date"))
+    moved = dict(zip(match_ids(fixtures, "Kickoff"), fixtures["Kickoff"]))
+    waiting = [{"kickoff": moved.get(match, m.Kickoff), "home": m.HomeTeam, "away": m.AwayTeam}
+               for match, m in zip(match_ids(record, "Kickoff"), record.itertuples()) if match not in done]
+    # A match with no result days after kickoff was postponed. It returns when it has a new date.
+    oldest = (pd.Timestamp.now("UTC") - pd.Timedelta(days=4)).isoformat()
+    return sorted((m for m in waiting if m["kickoff"] > oldest), key=lambda m: m["kickoff"])
 
 
 def opta():
@@ -67,13 +72,12 @@ def opta():
 
 def page_data(matches, forecast, table, history):
     left = remaining_matches(forecast.strengths, forecast.played)
-    live = scoreboard()
     return {
         "season": f"20{forecast.season[:2]}/{forecast.season[2:]}", "runs": RUNS,
         "played": len(forecast.played), "lastMatch": forecast.played["Date"].max(), "learnedFrom": len(matches),
         "teams": team_pages(forecast, table, history, left),
         "left": [[home, away, *(round(g, 4) for g in forecast.goals[home, away])] for home, away in left],
-        "next": next_matches(live["matches"]), "live": live, "opta": opta(),
+        "next": next_matches(), "live": scoreboard(), "opta": opta(),
         "matchTest": match_test(matches), "seasonTest": season_test(matches),
     }
 
