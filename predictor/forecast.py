@@ -28,7 +28,8 @@ def current_season(matches):
 
 def make_forecast(matches, played, season):
     """matches: everything known, with stats. played: this season's scores."""
-    features, strengths = build_features(matches)
+    # In August the next season may have started, but only for some teams. Ignore it until all have played.
+    features, strengths = build_features(matches[matches["Season"] <= season])
     goals = GoalModel().fit(features).every_pairing(strengths)
     summary = summarise(*simulate(strengths, played, lambda home, away: goals[home, away]))
     return Forecast(season, played, strengths, goals, sorted(summary, key=lambda t: -t["points"]))

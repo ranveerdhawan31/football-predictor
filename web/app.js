@@ -113,8 +113,8 @@ function whyList(team) {
   return el("ul", {},
     el("li", {}, `Results: ${strongest(team.ratingRank)} in the league, counting recent seasons.`),
     el("li", {}, `Shots on target: ${strongest(team.shotsRank)} at out-shooting opponents.`),
-    el("li", {}, `Schedule: ${team.left} to play, and ${schedule}.`),
-    el("li", {}, `Final points: 8 times out of 10, between ${team.low} and ${team.high}.`));
+    team.left ? el("li", {}, `Schedule: ${team.left} to play, and ${schedule}.`) : null,
+    team.left ? el("li", {}, `Final points: 8 times out of 10, between ${team.low} and ${team.high}.`) : null);
 }
 
 function lastResults(team) {
@@ -135,7 +135,7 @@ function teamDetail(team) {
     el("div", {}, el("h3", {}, label), historyChart(points, colour(team.name), `${label}: from ${chance(points[0].value)} to ${chance(points.at(-1).value)}`),
       el("p", { class: "small" }, "What the model would have said after each round, using only what was known then.")),
     el("div", {}, el("h3", {}, "Why"), whyList(team), lastResults(team)),
-    el("div", {}, el("h3", {}, "Biggest matches left"), ...big.map(m => decidable(m.home, m.away, { why: m }))))));
+    big.length ? el("div", {}, el("h3", {}, "Biggest matches left"), ...big.map(m => decidable(m.home, m.away, { why: m }))) : "")));
 }
 
 function toggleTeam(name, scroll) {
@@ -182,6 +182,7 @@ function pick(home, away, outcome) {
 }
 
 function showMatches() {
+  if (!data.left.length) { $("what-if").hidden = true; return; }  // the season is over
   const waiting = data.next.map(m => {
     const when = new Date(m.kickoff), started = when <= new Date();
     return decidable(m.home, m.away, { note: started ? "Kicked off" : when.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) });
@@ -277,6 +278,7 @@ function showSteps() {
   const best = [...data.teams].sort((a, b) => a.ratingRank - b.ratingRank).slice(0, 3).map(t => fullName(t.name));
   $("step-rate").textContent = `Every result moves a team's rating, and beating a strong team moves it more. Shots on target count too. It has learned from ${data.learnedFrom.toLocaleString("en")} matches since 2016. Strongest today: ${best[0]}, ${best[1]} and ${best[2]}.`;
 
+  if (!data.left.length) return;
   const [home, away, homeGoals, awayGoals] = data.left.find(m => data.next[0] && m[0] === data.next[0].home && m[1] === data.next[0].away) || data.left[0];
   $("step-goals").textContent = `The model predicts average goals from the two teams' ratings and shots. For ${fullName(home)} v ${fullName(away)} that's ${homeGoals.toFixed(1)} and ${awayGoals.toFixed(1)}, which gives a chance for every score, in %:`;
   const goalChance = (average, goals) => { let p = Math.exp(-average); for (let g = 1; g <= goals; g++) p *= average / g; return p; };
@@ -313,8 +315,9 @@ async function start() {
   data = await (await fetch("data.json")).json();
   season = new Season(data.teams, data.left, data.runs);
   const favourite = data.teams.reduce((a, b) => b.title > a.title ? b : a);
-  $("finding").textContent = `${fullName(favourite.name)} win the league in ${Math.round(favourite.title * data.runs).toLocaleString("en")} of ${data.runs.toLocaleString("en")} seasons`;
-  $("lead").textContent = `That's what happens when a computer plays the rest of the ${data.season} Premier League ${data.runs.toLocaleString("en")} times. Each row shows where a team finished, and how often. The top four earn a place in Europe's biggest cup. The bottom three drop out of the league.`;
+  const over = data.left.length === 0;
+  $("finding").textContent = over ? `${fullName(favourite.name)} won the ${data.season} league` : `${fullName(favourite.name)} win the league in ${Math.round(favourite.title * data.runs).toLocaleString("en")} of ${data.runs.toLocaleString("en")} seasons`;
+  $("lead").textContent = over ? "The season is over, so there is nothing left to play. Open a team to see how its chances changed. The next forecast starts in August, once every team has played." : `That's what happens when a computer plays the rest of the ${data.season} Premier League ${data.runs.toLocaleString("en")} times. Each row shows where a team finished, and how often. The top four earn a place in Europe's biggest cup. The bottom three drop out of the league.`;
   $("fresh").textContent = `Scores up to ${new Date(data.lastMatch + "T12:00").toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}.`;
   buildRaces(); buildTable(); fillTable(); showMatches();
   showHalfwayTest(); showMatchTest(); showLive(); showOpta(); showSteps();
