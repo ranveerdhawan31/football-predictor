@@ -17,7 +17,7 @@ p { margin: 0 0 12px; max-width: 60ch; text-wrap: pretty; }
 h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -.01em; }
 h1 { font-size: clamp(32px, 5.2vw, 60px); line-height: 1.02; font-weight: 750; font-stretch: 88%; letter-spacing: -.025em; }
 h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.05; font-weight: 750; font-stretch: 88%; letter-spacing: -.02em; border-top: 3px solid var(--ink); padding-top: 16px; margin-bottom: 10px; }
-h3 { font-size: 19px; line-height: 1.25; font-weight: 700; margin-bottom: 8px; }
+h3, .detail h2 { font-size: 19px; line-height: 1.25; font-weight: 700; font-stretch: 100%; letter-spacing: -.01em; margin-bottom: 8px; border: 0; padding: 0; }
 main > .wrap { margin-bottom: 88px; }
 table + .small { margin-top: 12px; }
 .small { font-size: 14.5px; line-height: 1.45; color: var(--quiet); }
@@ -116,14 +116,10 @@ footer p { margin-bottom: 6px; max-width: 68ch; }
   .places.head span { font-size: 11px; }
   .detail-in { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 760px) {
-  main > .wrap { margin-bottom: 64px; }
-  .intro { grid-template-columns: 1fr; margin-bottom: 20px; }
+/* Too narrow for 20 numbered squares: one team per block */
+@media (max-width: 900px) {
   .zones span:last-child { text-align: right; }
   .wide-only { display: none; }
-  .columns, .wide-left, .steps { grid-template-columns: 1fr; gap: 26px; }
-  .detail-in { grid-template-columns: 1fr; gap: 26px; }
-  .top { margin-bottom: 18px; }
   .races { display: flex; margin: 0 0 14px; border: 2px solid var(--ink); }
   .races button { flex: 1; font: 650 15px Archivo, "Helvetica Neue", Arial, sans-serif; border: 0; background: #fff; color: var(--ink); min-height: 44px; padding: 0 4px; cursor: pointer; }
   .races button + button { border-left: 2px solid var(--ink); }
@@ -141,6 +137,13 @@ footer p { margin-bottom: 6px; max-width: 68ch; }
   .move { display: inline; margin-left: 7px; font-size: 14px; }
   .detail { display: block !important; border-bottom: 2px solid var(--ink) !important; }
   .phone-only { display: inline; }
+}
+@media (max-width: 760px) {
+  main > .wrap { margin-bottom: 64px; }
+  .intro { grid-template-columns: 1fr; margin-bottom: 20px; }
+  .columns, .wide-left, .steps { grid-template-columns: 1fr; gap: 26px; }
+  .detail-in { grid-template-columns: 1fr; gap: 26px; }
+  .top { margin-bottom: 18px; }
   .changed p { font-size: 15px; }
   .changed .picks { display: none; }
   .changed .action { padding: 8px 12px; }

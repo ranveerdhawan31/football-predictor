@@ -53,7 +53,7 @@ function now(team) {
 function buildTable() {
   const numbers = Array.from({ length: data.teams.length }, (_, i) => el("span", {}, String(i + 1)));
   $("forecast").tHead.replaceChildren(el("tr", {},
-    el("th", { class: "rank" }), el("th", { class: "team", scope: "col" }, "Team"), el("th", { class: "now", scope: "col" }, "Points now"),
+    el("th", { class: "rank", scope: "col", "aria-label": "Rank" }, "#"), el("th", { class: "team", scope: "col" }, "Team"), el("th", { class: "now", scope: "col" }, "Points now"),
     el("th", { class: "places-cell", scope: "col" }, el("div", { class: "zones" }, el("span", {}, "Top four"), el("span", {}, "Finishing place"), el("span", {}, "Relegated")), el("div", { class: "places head" }, ...numbers)),
     el("th", { class: "points", scope: "col" }, "Forecast points"), ...Object.entries(RACES).map(([r, name]) => el("th", { class: "race", scope: "col" }, name))));
 
@@ -132,10 +132,10 @@ function teamDetail(team) {
   const label = `${possessive(name)} ${RACE_NAMES[r]} this season`;
   const big = season.biggestMatches(team.name, r, 3);
   return el("tr", { class: "detail" }, el("td", { colspan: "8" }, el("div", { class: "detail-in" },
-    el("div", {}, el("h3", {}, label), historyChart(points, colour(team.name), `${label}: from ${chance(points[0].value)} to ${chance(points.at(-1).value)}`),
+    el("div", {}, el("h2", {}, label), historyChart(points, colour(team.name), `${label}: from ${chance(points[0].value)} to ${chance(points.at(-1).value)}`),
       el("p", { class: "small" }, "What the model would have said after each round, using only what was known then.")),
-    el("div", {}, el("h3", {}, "Why"), whyList(team), lastResults(team)),
-    big.length ? el("div", {}, el("h3", {}, "Biggest matches left"), ...big.map(m => decidable(m.home, m.away, { why: m }))) : "")));
+    el("div", {}, el("h2", {}, "Why"), whyList(team), lastResults(team)),
+    big.length ? el("div", {}, el("h2", {}, "Biggest matches left"), ...big.map(m => decidable(m.home, m.away, { why: m }))) : "")));
 }
 
 function toggleTeam(name, scroll) {
@@ -246,7 +246,7 @@ function showHalfwayTest() {
 function showMatchTest() {
   const t = data.matchTest, share = v => (v * 100).toFixed(1) + "%";
   $("match-text").textContent = `On ${t.matches} matches from two seasons it had never seen, it comes close to the bookmakers but doesn't beat them. The penalty is high when you're sure and wrong, so lower is better.`;
-  plainTable("match-test", ["", "Picked the result", "Penalty"], [["Always the home team", share(t.alwaysHome), "\u2013"], ["This model", share(t.model.right), t.model.penalty.toFixed(3)], ["Bookmakers", share(t.bookmakers.right), t.bookmakers.penalty.toFixed(3)]], 1);
+  plainTable("match-test", ["Method", "Picked the result", "Penalty"], [["Always the home team", share(t.alwaysHome), "\u2013"], ["This model", share(t.model.right), t.model.penalty.toFixed(3)], ["Bookmakers", share(t.bookmakers.right), t.bookmakers.penalty.toFixed(3)]], 1);
 
   const chart = diagonalChart($("honesty"), { low: 0, high: 1, step: 0.25, format: percent, xLabel: "Chance the model gave", yLabel: "How often it happened", size: 400 });
   for (const g of t.honesty) chart.add(svg("circle", { cx: chart.x(g.said), cy: chart.y(g.happened), r: 3 + Math.sqrt(g.count) / 4, fill: "#000" }));
