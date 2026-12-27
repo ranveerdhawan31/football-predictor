@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import features
-from model import GoalModel, likely_score, outcome_chances, score_grid
+from predictor import features, model
+from predictor.model import GoalModel, likely_score, outcome_chances, score_grid
 
 
 @pytest.fixture
@@ -54,8 +54,19 @@ def test_better_attack_is_favourite_and_swapping_teams_swaps_chances():
     assert likely_score(score_grid(2.2, 0.8)) == "2-0"
 
 
-def test_model_trains_and_gives_real_chances(matches):
+def test_model_trains_and_gives_real_chances(matches, monkeypatch):
+    monkeypatch.setattr(model, "WARM_UP", 0)
     data, _ = features.build_features(matches)
     chances = GoalModel().fit(data).chances(data)
     assert chances.shape == (len(data), 3)
     assert (chances > 0).all() and np.allclose(chances.sum(axis=1), 1)
+
+
+def test_same_answer_for_a_pairing_and_a_match(matches, monkeypatch):
+    """The season simulator and the match test must use the same numbers."""
+    monkeypatch.setattr(model, "WARM_UP", 0)
+    data, strengths = features.build_features(matches)
+    trained = GoalModel().fit(data)
+    gaps = pd.DataFrame([{"RatingGap": (strengths["A"]["rating"] - strengths["B"]["rating"]) / 100,
+                          "ShotGap": strengths["A"]["shots"] - strengths["B"]["shots"]}])
+    assert trained.every_pairing(strengths)["A", "B"] == pytest.approx(tuple(trained.goals(gaps)[0]))

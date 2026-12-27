@@ -1,4 +1,4 @@
-"""Step 2: turn past matches into numbers the model can learn from.
+"""Turns past matches into two numbers per team that the model can learn from.
 
 Two numbers per team:
   rating  how strong it is, from results (an Elo rating, like in chess)

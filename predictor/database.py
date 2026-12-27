@@ -1,0 +1,62 @@
+"""All results live in one SQLite database, rebuilt from the CSV files in data/."""
+import sqlite3
+from contextlib import closing
+
+import pandas as pd
+
+from predictor import DATA, DATABASE
+
+# One row per team per match, then add up. Ties go to goal difference, then goals.
+TABLE_SQL = """
+WITH sides AS (
+    SELECT HomeTeam AS Team, FTHG AS Scored, FTAG AS Conceded FROM played WHERE Season = :season
+    UNION ALL
+    SELECT AwayTeam, FTAG, FTHG FROM played WHERE Season = :season
+)
+SELECT Team,
+       COUNT(*) AS Played,
+       SUM(CASE WHEN Scored > Conceded THEN 3 WHEN Scored = Conceded THEN 1 ELSE 0 END) AS Points,
+       SUM(Scored - Conceded) AS GoalDifference,
+       SUM(Scored) AS Goals
+FROM sides
+GROUP BY Team
+ORDER BY Points DESC, GoalDifference DESC, Goals DESC, Team
+"""
+
+
+def build():
+    """Read every season file and save two tables: matches and played."""
+    files = sorted(DATA.glob("E0_*.csv"))
+    seasons = [pd.read_csv(f).assign(Season=f.stem.replace("E0_", "")) for f in files]
+    matches = pd.concat(seasons, ignore_index=True).sort_values("Date", kind="stable")
+
+    # Scores can reach results.csv a day or two before the full match stats arrive.
+    # The league table should count them straight away, so "played" holds both.
+    latest = files[-1].stem.replace("E0_", "")
+    scores = pd.read_csv(DATA / "results.csv").assign(Season=latest, Date=lambda r: r["Kickoff"].str[:10])
+    columns = ["Season", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]
+    opening_day = matches.loc[matches["Season"] == latest, "Date"].min()
+    scores = scores[scores["Date"] >= opening_day]
+    played = pd.concat([matches[columns], scores[columns]]).drop_duplicates(["Season", "HomeTeam", "AwayTeam"])
+
+    with closing(sqlite3.connect(DATABASE)) as db:
+        matches.to_sql("matches", db, if_exists="replace", index=False)
+        played.to_sql("played", db, if_exists="replace", index=False)
+    return len(matches)
+
+
+def load_matches():
+    """Every match with full stats, oldest first."""
+    with closing(sqlite3.connect(DATABASE)) as db:
+        return pd.read_sql("SELECT * FROM matches ORDER BY Date", db)
+
+
+def load_played(season):
+    """Every score of one season, including ones still waiting for stats."""
+    with closing(sqlite3.connect(DATABASE)) as db:
+        return pd.read_sql("SELECT * FROM played WHERE Season = ? ORDER BY Date", db, params=[season])
+
+
+def league_table(season):
+    with closing(sqlite3.connect(DATABASE)) as db:
+        return pd.read_sql(TABLE_SQL, db, params={"season": season})

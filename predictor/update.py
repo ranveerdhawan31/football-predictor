@@ -3,17 +3,17 @@
 GitHub runs this every day (see .github/workflows/daily.yml), so nobody has to.
 """
 from datetime import date, datetime, timezone
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-DATA = Path(__file__).parent / "data"
+from predictor import DATA
+from predictor.record import MATCH
+
 SITE = "https://www.football-data.co.uk"
 WHO = {"User-Agent": "football-predictor (github.com/ranveerdhawan31/football-predictor)"}
 COLUMNS = ["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR", "HS", "AS", "HST", "AST", "B365H", "B365D", "B365A"]
 ODDS = ["B365H", "B365D", "B365A"]
-MATCH = ["Kickoff", "HomeTeam", "AwayTeam"]
 
 
 def season_code(today):
@@ -78,6 +78,3 @@ def main():
         pd.concat([results, new]).sort_values(MATCH).to_csv(DATA / "results.csv", index=False)
     print(f"{len(season) - before} new matches, {len(new)} new results for our predictions.")
 
-
-if __name__ == "__main__":
-    main()

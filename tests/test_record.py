@@ -5,9 +5,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import pytest
 
-import predict
-import score
-import update
+from predictor import record, score, update
 
 NOW = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
 COLUMNS = ["Kickoff", "HomeTeam", "AwayTeam", "H", "D", "A", "BookH", "BookD", "BookA", "PredictedAt", "Model", "Score"]
@@ -22,22 +20,31 @@ def fixtures():
     ], columns=["Kickoff", "HomeTeam", "AwayTeam", "B365H", "B365D", "B365A"])
 
 
-def test_only_new_matches_that_have_not_started_are_predicted(fixtures, monkeypatch):
-    monkeypatch.setattr(predict, "predict", lambda *_: {"H": 0.5, "D": 0.3, "A": 0.2, "Score": "1-0"})
-    record = pd.DataFrame([["2026-12-27T15:00:00Z", "B", "A", .4, .3, .3, .4, .3, .3, "x", "v1", ""]], columns=COLUMNS)
-    new = predict.new_predictions(fixtures, record, None, {"A": 0, "B": 0}, NOW)
+def test_only_new_matches_that_have_not_started_are_predicted(fixtures):
+    saved = pd.DataFrame([["2026-12-27T15:00:00Z", "B", "A", .4, .3, .3, .4, .3, .3, "x", "v1", ""]], columns=COLUMNS)
+    new = record.new_predictions(fixtures, saved, {("A", "B"): (1.8, 0.9), ("B", "A"): (1.2, 1.4)}, NOW)
     assert list(new["Kickoff"]) == ["2026-12-28T15:00:00Z"]
     assert new[["BookH", "BookD", "BookA"]].iloc[0].sum() == pytest.approx(1, abs=0.001)
+    assert new[["H", "D", "A"]].iloc[0].sum() == pytest.approx(1, abs=0.001)
+
+
+def test_season_forecast_is_saved_once_per_set_of_scores(tmp_path, monkeypatch):
+    monkeypatch.setattr(record, "FORECASTS", tmp_path / "forecasts.csv")
+    team = [{"team": "A", "points": 80.04, "title": 0.5, "topFour": 1.0, "relegated": 0.0}]
+    assert record.save_forecast(team, 160)
+    assert not record.save_forecast(team, 160)
+    assert record.save_forecast(team, 161)
+    assert pd.read_csv(tmp_path / "forecasts.csv")["Played"].tolist() == [160, 161]
 
 
 def test_late_predictions_do_not_count():
     row = ["2026-12-27T15:00:00Z", "A", "B", .5, .3, .2, .4, .3, .3]
-    record = pd.DataFrame([[*row, "2026-12-27T14:59:59+00:00", "v2", "1-0"]], columns=COLUMNS)
+    saved = pd.DataFrame([[*row, "2026-12-27T14:59:59+00:00", "v2", "1-0"]], columns=COLUMNS)
     results = pd.DataFrame([["2026-12-27T15:00:00Z", "A", "B", 2, 1]], columns=["Kickoff", "HomeTeam", "AwayTeam", "FTHG", "FTAG"])
-    done = score.finished_matches(record, results)
-    assert done[0]["ModelRight"] and done[0]["ModelPenalty"] == pytest.approx(-math.log(0.5))
-    record["PredictedAt"] = "2026-12-27T15:00:01+00:00"
-    assert score.finished_matches(record, results) == []
+    done = score.finished_matches(saved, results)
+    assert done[0]["modelRight"] and done[0]["modelPenalty"] == pytest.approx(-math.log(0.5))
+    saved["PredictedAt"] = "2026-12-27T15:00:01+00:00"
+    assert score.finished_matches(saved, results) == []
 
 
 def test_uk_times_become_utc_in_winter_and_summer():
@@ -51,11 +58,11 @@ def test_season_code_changes_in_august():
 
 
 def test_new_results_only_fill_gaps():
-    record = pd.DataFrame([["2026-12-26T15:00:00Z", "A", "B"], ["2026-12-26T17:00:00Z", "C", "D"]], columns=update.MATCH)
+    saved = pd.DataFrame([["2026-12-26T15:00:00Z", "A", "B"], ["2026-12-26T17:00:00Z", "C", "D"]], columns=update.MATCH)
     results = pd.DataFrame([["2026-12-26T15:00:00Z", "A", "B", 1, 0]], columns=[*update.MATCH, "FTHG", "FTAG"])
     season = pd.DataFrame([["2026-12-26", "A", "B", 1, 0], ["2026-12-26", "C", "D", 2, 2]],
                           columns=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"])
-    new = update.new_results(record, results, season)
+    new = update.new_results(saved, results, season)
     assert new.values.tolist() == [["2026-12-26T17:00:00Z", "C", "D", 2, 2]]
 
 
