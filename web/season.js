@@ -75,7 +75,7 @@ class Season {
       for (let t = 0; t < teams; t++) key[t] = points[row + t] * 1e6 + (difference[row + t] + 500) * 1e3 + goals[row + t] + this.coin[row + t] * 0.5;
       for (let t = 0; t < teams; t++) { let p = 1; for (let o = 0; o < teams; o++) if (key[o] > key[t]) p++; place[row + t] = p; }
     }
-    return { place, ...this.count(place, points) };
+    return { place, points, teams: this.count(place, points) };
   }
 
   count(place, points) {
@@ -87,17 +87,21 @@ class Season {
       const share = (from, to) => places.slice(from, to).reduce((a, b) => a + b, 0) / this.runs;
       result[name] = { points: total / this.runs, title: share(0, 1), topFour: share(0, 4), relegated: share(teams - 3, teams), places: places.map(n => n / this.runs) };
     });
-    return { teams: result };
+    return result;
   }
 
-  // The matches where a win or a defeat moves this team's chance the most.
-  biggestMatches(name, race, howMany = 3) {
+  // How much one match moves one team's chance: after a home win, and after an away win.
+  swing(match, name, race) {
     const teams = this.names.length, t = this.names.indexOf(name);
-    const inRace = p => race === "title" ? p === 1 : race === "topFour" ? p <= 4 : p > teams - 3;
-    return this.matches.map(m => {
-      const [home, , away] = m.runsWith.map(runs => runs.filter(r => inRace(this.base.place[r * teams + t])).length / Math.max(runs.length, 1));
-      return { home: m.home, away: m.away, ifHome: home, ifAway: away, swing: Math.abs(home - away) };
-    }).sort((x, y) => y.swing - x.swing).slice(0, howMany);
+    const reached = { title: p => p === 1, topFour: p => p <= 4, relegated: p => p > teams - 3 }[race];
+    const chance = runs => runs.filter(r => reached(this.base.place[r * teams + t])).length / Math.max(runs.length, 1);
+    const ifHome = chance(match.runsWith[0]), ifAway = chance(match.runsWith[2]);
+    return { home: match.home, away: match.away, team: name, race, ifHome, ifAway, size: Math.abs(ifHome - ifAway) };
+  }
+
+  // The matches that move this team's chance the most.
+  biggestMatches(name, race, howMany) {
+    return this.matches.map(m => this.swing(m, name, race)).sort((a, b) => b.size - a.size).slice(0, howMany);
   }
 }
 
