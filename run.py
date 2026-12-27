@@ -6,6 +6,8 @@
   python3 run.py serve    open the page and the API on http://127.0.0.1:8000
 """
 import argparse
+import webbrowser
+from threading import Timer
 
 from predictor import database, record, site, update
 from predictor.forecast import current_season, forecast_history, make_forecast
@@ -34,7 +36,8 @@ def build(publish=False):
 
 
 def serve():
-    import uvicorn
+    import uvicorn  # only needed here, so the other commands start faster
+    Timer(3, webbrowser.open, ["http://127.0.0.1:8000"]).start()
     uvicorn.run("predictor.api:app", port=8000)
 
 
