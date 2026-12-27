@@ -1,58 +1,81 @@
 # Football predictor
 
-Predicts Premier League matches, shows its chances next to the bookmakers', and keeps score of who was right.
+Predicts every Premier League match before kickoff, publishes the prediction, and keeps an honest score against the bookmakers. It updates itself twice a day.
 
-- **Pick any two teams** and see the chances of a home win, draw or away win.
-- **Play against the model:** pick each result before kickoff. Picks lock when the match starts.
-- **Scoreboard:** you, the model and the bookmakers, on real results.
+**Live page:** https://ranveerdhawan31.github.io/football-predictor/
 
 ## Does it work?
 
-Trained on seasons before 2024/25 and tested on 755 matches it had never seen, from 2024/25 and 2025/26.
+Tested on 760 matches from 2024/25 and 2025/26 that the model had never seen.
 
 | Method | Right result | Log loss (lower is better) |
 |---|---|---|
-| Always pick the home team | 41.9% | |
-| **This model** | **50.3%** | **1.016** |
-| Bookmakers (Bet365 odds) | 51.5% | 0.995 |
+| Always pick the home team | 41.7% | |
+| **This model** | **50.1%** | **1.002** |
+| Bookmakers (Bet365 odds) | 51.4% | 0.995 |
 
-The bookmakers are still better. Every prediction is saved in [`data/predictions.csv`](data/predictions.csv), so anyone can check it. Public commits began on December 26, 2026. Predictions for matches that started before the first commit were saved locally before kickoff, but can't be proven from this history.
+The bookmakers are still better. Log loss judges the percentages, not just the favourite: it's a big penalty for being confident and wrong.
 
 ## How it works
 
 ```
-match files -> database -> team rating + recent form -> model -> API -> web page
-                                                                  |
-                                                real results -> scorekeeper
+football-data.co.uk
+        |  update.py        new results, fixtures and odds
+        v
+   build_db.py              11 seasons in a SQL database
+        v
+   features.py              two numbers per team, worked out before each match
+        v
+   model.py + train.py      expected goals -> chance of every score -> win, draw, loss
+        v
+   predict.py               writes each prediction down once, before kickoff
+        v
+   score.py                 marks it when the match is over
+        v
+   build_site.py            the public page
 ```
 
-| File | Job |
-|---|---|
-| `build_db.py` | Loads 11 seasons (3,960 matches) into SQLite |
-| `features.py` | Works out each team's Elo rating and form over its last 5 matches |
-| `train.py` | Trains and tests the model, then saves the next predictions |
-| `score.py` | Compares predictions with real results |
-| `api.py` | FastAPI app that the web page asks for data |
-| `web/index.html` | The page |
+GitHub Actions runs all of this on a schedule ([daily.yml](.github/workflows/daily.yml)) and tests it first.
 
-**Why Elo?** Using recent form alone, the model gave Hull a 55% chance at home to Liverpool, because it couldn't tell which team was stronger. Adding an Elo rating cut that to 24% and raised test accuracy from 47.4% to 50.3%.
+**The two numbers.** An Elo rating, which goes up for wins and up more for big or surprising ones. And how much a team out-shoots its opponents, with recent matches counting more.
 
-**Avoiding data leakage.** Ratings and form are written down before each match's result is added, so the model never sees the match it is predicting.
+**Predicting goals, not results.** Two Poisson regressions predict the average goals for each side. That gives the chance of every score, and adding those up gives the chance of a win, draw or loss.
 
-## Run it
+## What changed from version 1
 
-Needs Python 3.
+Version 1 used logistic regression on the rating and the last five results. On the same 755 matches:
+
+| | Right result | Log loss |
+|---|---|---|
+| Version 1 | 50.3% | 1.016 |
+| Version 2 | 50.2% | 1.002 |
+| Bookmakers | 51.5% | 0.995 |
+
+It picks the winner about as often, but its percentages are much better: about 65% of the gap to the bookmakers is gone.
+
+I also tried random forests, gradient boosting, and mixing models. None beat the goals model on the seasons used for choosing.
+
+## Keeping it honest
+
+- **No peeking.** Ratings are written down before each result is added, and a test checks this.
+- **Settings were chosen on 2019/20 to 2023/24**, not on the test seasons. The test seasons had been used to check version 1, so the live record is the cleanest test.
+- **Predictions can't be edited quietly.** Each one is saved once in [`data/predictions.csv`](data/predictions.csv), and Git shows when. Public commits began on December 26, 2026, so matches that started before then can't be proven. The first 10 predictions came from version 1.
+
+## Run it yourself
+
+Needs Python 3.9 or newer.
 
 ```
 bash start.sh
 ```
 
-Then open http://127.0.0.1:8000.
+Then open http://127.0.0.1:8000. The API is described at http://127.0.0.1:8000/docs. Run the tests with `python3 -m pytest`.
 
 ## What it doesn't know
 
 - Injuries, suspensions and team news. Bookmakers follow these.
-- How strong a newly promoted team is. It uses their last known rating, or an average one.
+- How good a promoted team really is. They all start at the same low rating.
+- It's a bit too sure of big favourites. When it said about 74%, it happened 65% of the time.
 
 ## Data
 

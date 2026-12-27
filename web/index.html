@@ -4,80 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Football predictor</title>
+<meta name="description" content="A model that predicts Premier League matches every day and keeps an honest score against the bookmakers.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect x='2' y='1' width='6' height='8' rx='1' fill='%23ffd21f' stroke='%2310190f' stroke-width='.6'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{--dark:#0b3d22;--grass:#14703c;--turf:#187a43;--card:#ffd21f;--ink:#10190f}
+:root{--grass:#14703c;--turf:#187a43;--deep:#0b3d22;--card:#ffd21f;--chalk:#fff;--ink:#10190f;--soft:#53614f;--line:#d5ddd3;--draw:#c3cfc1}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#0b3d22;color:#fff;font:16px/1.5 Barlow,system-ui,sans-serif}
+body{margin:0;background:var(--chalk);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif}
 h1,h2,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
-.wrap{max-width:900px;margin:auto;padding:28px 18px}
-.pitch{background:repeating-linear-gradient(90deg,var(--turf) 0 10%,var(--grass) 10% 20%)}
-h1{font-size:40px;margin-bottom:18px}h2{font-size:30px}
-.pick2{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
-select{width:100%;font:600 18px Barlow,sans-serif;padding:12px;border:0;border-radius:8px;background:#fff;color:var(--ink)}
-.teamline{font-size:14.5px;margin-top:6px;opacity:.9}
-.strip{display:flex;height:64px;margin-top:18px;border-radius:8px;overflow:hidden;color:var(--ink)}
-.strip div{display:flex;flex-direction:column;justify-content:center;align-items:center;transition:flex-basis .35s;flex:0 0 33.3%;line-height:1.1;font-size:13.5px;white-space:nowrap;overflow:hidden}
-.strip b{font:700 25px "Barlow Condensed",sans-serif}
-.h{background:#fff}.d{background:#b9d3c2}.a{background:var(--card)}
-.head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
-.match{background:#fff;color:var(--ink);border-radius:10px;padding:16px 18px;margin-top:14px}
-.match header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
-.match .big{font-size:24px}.when{font-size:14px;color:#4c5a4c}
-.row{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin-top:8px;font-size:14.5px}
-.bar{display:flex;height:26px;border-radius:5px;overflow:hidden;font-weight:600;font-size:13.5px}
+h1{font-size:clamp(44px,8vw,72px)}h2{font-size:34px}
+p{margin:8px 0 0;max-width:62ch}a{color:var(--grass);font-weight:600}
+.wrap{max-width:940px;margin:auto;padding:0 20px}
+section.wrap{padding-top:52px}
+.pitch{background:repeating-linear-gradient(90deg,var(--turf) 0 10%,var(--grass) 10% 20%);color:#fff;padding:36px 0 40px}
+.pitch a{color:#fff}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-top:24px}
+select{width:100%;font:600 19px Barlow,sans-serif;padding:13px 12px;border:0;border-radius:6px;background:#fff;color:var(--ink)}
+.strip{display:flex;height:74px;margin-top:14px;border-radius:6px;overflow:hidden;color:var(--ink)}
+.strip div{display:flex;flex-direction:column;justify-content:center;align-items:center;transition:flex-basis .35s;flex:0 0 33.3%;line-height:1.15;font-size:14px;white-space:nowrap;overflow:hidden}
+.strip b{font:700 30px "Barlow Condensed",sans-serif}
+.strip .h{background:#fff}.strip .d{background:#b9d3c2}.strip .a{background:var(--card)}
+.scores{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:32px;align-items:center;margin-top:26px}
+.scores .big{font-size:64px}
+.grid{display:grid;grid-template-columns:auto repeat(6,1fr);gap:3px;font-size:13px;text-align:center}
+.grid i{font-style:normal;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:3px;font-weight:600}
+.grid span{display:flex;align-items:center;justify-content:center;font-weight:600;min-width:18px}
+.grid .top{box-shadow:0 0 0 3px var(--card)}
+.axis{font-size:13.5px;margin:6px 0 0;text-align:center}
+.match{border-top:1px solid var(--line);padding:18px 0}
+.match header{display:flex;justify-content:space-between;gap:4px 14px;align-items:baseline;flex-wrap:wrap}
+.match .big{font-size:26px}.when{color:var(--soft);font-size:15px}
+.row{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;margin-top:7px;font-size:15px}
+.bar{display:flex;height:28px;border-radius:4px;overflow:hidden;font-weight:600;font-size:14px}
 .bar span{display:flex;align-items:center;justify-content:center}
-.bar .h{background:var(--grass);color:#fff}
+.bar .h{background:var(--grass);color:#fff}.bar .d{background:var(--draw)}.bar .a{background:var(--card)}
 .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-button{font:600 15.5px Barlow,sans-serif;min-height:44px;border:2px solid #cfd8cf;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:4px 8px}
-button:hover:not(:disabled){border-color:var(--grass)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-button:disabled{cursor:default;opacity:.6}
-button:focus-visible,select:focus-visible{outline:3px solid var(--card);outline-offset:2px}
-.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px}
-.score div{background:#14703c;border-radius:10px;padding:14px;text-align:center;line-height:1.25;font-size:15px}
-.score b{display:block;font:700 34px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
-.score .lead{background:var(--card);color:var(--ink)}
-.verdict{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-weight:600;font-size:14.5px}
-.verdict span{border-radius:6px;padding:5px 11px;background:#f3d9d6;color:#7a1810}.verdict .yes{background:#cfe8d6;color:#0b4a25}
-.note{font-size:14px;margin:10px 0 0;color:#8a4b00;font-weight:600}
-@media(max-width:560px){.pick2{grid-template-columns:1fr}.pick2 .big{text-align:center}.row{grid-template-columns:78px 1fr}}
+button{font:600 15.5px/1.2 Barlow,sans-serif;min-height:46px;border:2px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;padding:4px 8px}
+button:hover{border-color:var(--grass)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--card);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
+th{font-weight:600;color:var(--soft);font-size:15px}.n{text-align:right;font-variant-numeric:tabular-nums;padding:10px 0 10px 14px}
+td.n{font-weight:600}.us td{background:#fff6cf}.us td:first-child{box-shadow:-10px 0 0 #fff6cf}.us td:last-child{box-shadow:10px 0 0 #fff6cf}
+.ok{color:#0d6432;font-weight:600}.no{color:#a02216;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:start}
+svg text{font:13px Barlow,sans-serif;fill:var(--soft)}
+.power{list-style:none;padding:0;margin:16px 0 0;columns:2;column-gap:40px}
+.power li{display:grid;grid-template-columns:24px 118px 1fr 42px;gap:8px;align-items:center;break-inside:avoid;padding:4px 0}
+.power span:nth-child(3){height:12px;background:var(--grass);border-radius:2px}
+.power li>:first-child,.power li>:last-child{font-variant-numeric:tabular-nums;color:var(--soft)}.power li>:last-child{text-align:right}
+summary{cursor:pointer;font-weight:600;margin-top:16px}
+footer{background:var(--deep);color:#fff;margin-top:60px;padding:34px 0}footer a{color:#fff}
+@media(max-width:720px){.scores,.two{grid-template-columns:1fr;gap:22px}.power{columns:1}.grid{max-width:340px}}
+@media(max-width:520px){.teams{grid-template-columns:1fr;gap:8px}.teams .big{text-align:center}.row{grid-template-columns:84px 1fr}.strip div{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="pitch"><div class="wrap">
   <h1>Who wins?</h1>
-  <div class="pick2">
-    <div><select id="home" aria-label="Home team"></select><div class="teamline" id="homeinfo"></div></div>
-    <span class="big" style="font-size:24px">v</span>
-    <div><select id="away" aria-label="Away team"></select><div class="teamline" id="awayinfo"></div></div>
+  <p>Pick any two Premier League teams. The model works out how many goals each should score, and that gives the chance of every result.</p>
+  <div class="teams">
+    <select id="home" aria-label="Home team"></select>
+    <span class="big" style="font-size:26px">v</span>
+    <select id="away" aria-label="Away team"></select>
   </div>
   <div class="strip" id="strip" aria-live="polite"></div>
+  <div class="scores">
+    <div><div class="big" id="likely"></div><p id="likelytext"></p></div>
+    <div><div class="grid" id="grid" role="img" aria-label="Chance of each score"></div><p class="axis" id="axis"></p></div>
+  </div>
 </div></div>
-<div class="wrap">
-  <div class="head"><h2>Beat your own model</h2><span id="count"></span></div>
-  <p style="margin:6px 0 0">Pick each result before kickoff. Your picks lock when the match starts.</p>
-  <div class="score" id="score"></div>
-  <div id="matches"></div>
-</div>
+
+<section class="wrap">
+  <h2>Beat the model</h2>
+  <p>Pick each result before kickoff. Your picks are saved in this browser.</p>
+  <div id="next" style="margin-top:18px"></div>
+</section>
+
+<section class="wrap">
+  <h2>Score so far</h2>
+  <p>Every prediction is saved before kickoff and never changed. <a href="https://github.com/ranveerdhawan31/football-predictor/commits/main/data/predictions.csv">See the full history on GitHub</a>.</p>
+  <table id="live"></table>
+  <details><summary>Every finished match</summary><table id="done"></table></details>
+</section>
+
+<section class="wrap">
+  <h2>How good is it?</h2>
+  <div class="two">
+    <div><p id="testtext"></p><table id="test"></table></div>
+    <figure style="margin:0"><svg id="honest" viewBox="0 0 340 320" role="img"></svg><figcaption id="honesttext" style="font-size:15px"></figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Team strength</h2>
+  <p>A team gains points for winning, and more for a big win or beating a stronger side.</p>
+  <ol class="power" id="power"></ol>
+</section>
+
+<footer><div class="wrap">
+  <p>Made by Ranveer Dhawan. <a href="https://github.com/ranveerdhawan31/football-predictor">Read the code</a>.</p>
+  <p id="fresh"></p>
+  <p>Results and odds from <a href="https://www.football-data.co.uk/">football-data.co.uk</a>. Made for learning, not for betting.</p>
+</div></footer>
+
 <script>
 const $ = id => document.getElementById(id);
 const pct = x => Math.round(x * 100);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-let teams = [];
+const key = m => m.Kickoff + m.HomeTeam;
+let data, picks = {};
+try { picks = JSON.parse(localStorage.getItem("picks")) || {}; } catch {}
 
-// Ask the API for the chances of any two teams, then draw them.
-async function showMatchup() {
+// The same maths as model.py: average goals -> chance of every score.
+function scoreGrid(home, away) {
+  const chance = avg => { let p = Math.exp(-avg); return Array.from({ length: 11 }, (_, g) => { if (g) p *= avg / g; return p; }); };
+  const h = chance(home), a = chance(away), total = h.reduce((x, y) => x + y) * a.reduce((x, y) => x + y);
+  return h.map(x => a.map(y => x * y / total));
+}
+
+function showMatchup() {
   const home = $("home").value, away = $("away").value;
-  for (const [id, name] of [["homeinfo", home], ["awayinfo", away]]) {
-    const t = teams.find(t => t.name === name);
-    $(id).textContent = `Strength ${Math.round(t.rating)}, form ${t.form > 0 ? "+" : ""}${t.form.toFixed(1)}`;
-  }
-  if (home === away) { $("strip").replaceChildren(el("div", "h", "Pick two different teams")); $("strip").firstChild.style.flexBasis = "100%"; return; }
-  const p = await (await fetch(`/predict?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`)).json();
-  $("strip").replaceChildren(...[["h", home, p.H], ["d", "Draw", p.D], ["a", away, p.A]].map(([c, label, v]) => {
+  for (const id of ["home", "away"]) for (const o of $(id).options) o.disabled = o.value === $(id === "home" ? "away" : "home").value;
+  const averages = data.pairs[home][away], grid = scoreGrid(...averages);
+  let H = 0, D = 0, A = 0, top = [0, 0];
+  grid.forEach((row, h) => row.forEach((p, a) => { if (h > a) H += p; else if (h < a) A += p; else D += p; if (p > grid[top[0]][top[1]]) top = [h, a]; }));
+  $("strip").replaceChildren(...[["h", home, H], ["d", "Draw", D], ["a", away, A]].map(([c, label, v]) => {
     const box = el("div", c); box.append(el("b", "", pct(v) + "%"), label); box.style.flexBasis = v * 100 + "%"; return box;
   }));
+  $("likely").textContent = `${home} ${top[0]}-${top[1]} ${away}`;
+  $("likelytext").textContent = `The most likely score, but only a ${pct(grid[top[0]][top[1]])}% chance. On average the model expects ${averages[0].toFixed(1)} goals for ${home} and ${averages[1].toFixed(1)} for ${away}.`;
+  const cells = [el("span"), ...[0, 1, 2, 3, 4, 5].map(g => el("span", "", g))], most = grid[top[0]][top[1]];
+  for (let h = 0; h < 6; h++) {
+    cells.push(el("span", "", h));
+    for (let a = 0; a < 6; a++) {
+      const c = el("i", h === top[0] && a === top[1] ? "top" : "", grid[h][a] >= .005 ? pct(grid[h][a]) : ""), light = grid[h][a] / most;
+      c.style.background = `rgba(255,255,255,${.1 + .9 * light})`; c.style.color = light > .45 ? "var(--ink)" : "#fff";
+      cells.push(c);
+    }
+  }
+  $("grid").replaceChildren(...cells);
+  $("axis").textContent = `Chance of each score in %. Down: ${home} goals. Across: ${away} goals.`;
 }
 
 function bar(label, h, d, a) {
@@ -87,38 +155,21 @@ function bar(label, h, d, a) {
   return row;
 }
 
-async function showMatches() {
-  const [matches, score] = await Promise.all(["/matches", "/score"].map(async url => (await fetch(url)).json()));
-  const best = Math.max(score.model.right, score.book.right);
-  $("score").replaceChildren(...[["You", score.you], ["Your model", score.model], ["Bookmakers", score.book]].map(([name, s]) => {
-    const box = el("div", s.played && s.played === score.model.played && s.right >= best && s.right > 0 ? "lead" : "");
-    box.append(el("b", "", s.played ? `${s.right} of ${s.played}` : "No picks yet"), name); return box;
-  }));
-  const results = new Map(score.matches.map(m => [m.Kickoff + m.HomeTeam, m]));
-  matches.sort((a, b) => a.Started - b.Started);  // matches still to come go first
-  const open = matches.filter(m => !m.Started);
-  $("count").textContent = open.length ? `${open.filter(m => m.Pick).length} of ${open.length} picked` : "";
-  $("matches").replaceChildren(...matches.map(m => {
-    const box = el("article", "match"), top = el("header"), btns = el("div", "btns");
-    const done = results.get(m.Kickoff + m.HomeTeam);
-    const when = new Date(m.Kickoff).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
-    top.append(el("span", "big", `${m.HomeTeam} v ${m.AwayTeam}`), el("span", "when", done ? "Full time " + done.Score : m.Started ? "Kicked off" : when));
-    box.append(top, bar("Your model", m.H, m.D, m.A), bar("Bookmakers", m.BookH, m.BookD, m.BookA));
-    if (done) {
-      const v = el("div", "verdict");
-      for (const [name, right] of [["You", done.YouRight], ["Your model", done.ModelRight], ["Bookmakers", done.BookRight]])
-        if (right !== null) v.append(el("span", right ? "yes" : "", `${name}: ${right ? "right" : "wrong"}`));
-      box.append(v);
-      return box;
-    }
-    if (Math.abs(m.H - m.BookH) >= 0.1) box.append(el("p", "note", "Your model and the bookmakers disagree on this one."));
+function showNext() {
+  const finished = new Set(data.live.matches.map(key));
+  const waiting = data.predictions.filter(m => !finished.has(key(m)));
+  if (!waiting.length) { $("next").replaceChildren(el("p", "", "The next matches appear here once their odds are out, usually on Tuesday or Friday.")); return; }
+  $("next").replaceChildren(...waiting.map(m => {
+    const box = el("article", "match"), top = el("header"), started = new Date(m.Kickoff) <= new Date();
+    const when = new Date(m.Kickoff).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    top.append(el("span", "big", `${m.HomeTeam} v ${m.AwayTeam}`), el("span", "when", started ? "Kicked off, waiting for the result" : when));
+    box.append(top, bar("The model", m.H, m.D, m.A), bar("Bookmakers", m.BookH, m.BookD, m.BookA));
+    if (started) { if (picks[key(m)]) box.append(el("p", "when", "You picked " + { H: m.HomeTeam, D: "a draw", A: m.AwayTeam }[picks[key(m)]])); return box; }
+    const btns = el("div", "btns");
     for (const [code, label] of [["H", m.HomeTeam], ["D", "Draw"], ["A", m.AwayTeam]]) {
       const b = el("button", "", label);
-      b.setAttribute("aria-pressed", m.Pick === code); b.disabled = m.Started;
-      b.onclick = async () => {
-        await fetch("/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kickoff: m.Kickoff, home: m.HomeTeam, away: m.AwayTeam, pick: code }) });
-        showMatches();
-      };
+      b.setAttribute("aria-pressed", picks[key(m)] === code);
+      b.onclick = () => { if (new Date(m.Kickoff) > new Date()) picks[key(m)] = code; try { localStorage.setItem("picks", JSON.stringify(picks)); } catch {} showNext(); };
       btns.append(b);
     }
     box.append(btns);
@@ -126,13 +177,59 @@ async function showMatches() {
   }));
 }
 
-async function start() {
-  teams = await (await fetch("/teams")).json();
-  for (const id of ["home", "away"]) { $(id).replaceChildren(...teams.map(t => new Option(t.name))); $(id).onchange = showMatchup; }
-  $("home").value = "Hull"; $("away").value = "Liverpool";
-  showMatchup(); showMatches();
+function table(id, head, rows, mark) {
+  const line = (cells, tag) => { const r = el("tr"); cells.forEach((c, i) => { const td = c instanceof Node ? c : el(tag, "", c); if (i) td.classList.add("n"); r.append(td); }); return r; };
+  $(id).replaceChildren(line(head, "th"), ...rows.map((r, i) => { const x = line(r, "td"); if (i === mark) x.className = "us"; return x; }));
 }
-start();
+
+function showScores() {
+  const { matches, total } = data.live, n = total.played;
+  const yours = matches.filter(m => picks[key(m)]);
+  const rows = [["The model", `${total.model.right} of ${n}`, n ? total.model.penalty.toFixed(2) : "–"], ["Bookmakers", `${total.book.right} of ${n}`, n ? total.book.penalty.toFixed(2) : "–"]];
+  if (yours.length) rows.push(["You", `${yours.filter(m => picks[key(m)] === m.Result).length} of ${yours.length}`, "–"]);
+  table("live", ["", "Right results", "Penalty (lower is better)"], rows, 0);
+  const verdict = ok => el("td", ok ? "ok" : "no", ok ? "right" : "wrong");
+  table("done", ["Match", "Model", "Bookmakers"], [...matches].reverse().map(m => [`${m.HomeTeam} ${m.Final} ${m.AwayTeam}`, verdict(m.ModelRight), verdict(m.BookRight)]));
+
+  const t = data.test;
+  $("testtext").textContent = `Tested on ${t.matches} matches from two seasons it had never seen. The bookmakers are still better, but the model is close. The penalty is large when you're confident and wrong.`;
+  const p = x => (x * 100).toFixed(1) + "%";
+  table("test", ["", "Right results", "Penalty"], [["Always pick the home team", p(t.home), "–"], ["The model", p(t.model.right), t.model.penalty.toFixed(3)], ["Bookmakers", p(t.book.right), t.book.penalty.toFixed(3)]], 1);
+}
+
+// Dots on the line mean the model's percentages can be trusted.
+function showHonesty() {
+  const x = v => 44 + v * 275, y = v => 276 - v * 265, make = (tag, a, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; $("honest").append(e); return e; };
+  for (const v of [0, .25, .5, .75, 1]) {
+    make("line", { x1: x(0), x2: x(1), y1: y(v), y2: y(v), stroke: "#d5ddd3" });
+    make("text", { x: 38, y: y(v) + 4, "text-anchor": "end" }, pct(v) + "%"); make("text", { x: x(v), y: 294, "text-anchor": "middle" }, pct(v) + "%");
+  }
+  make("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), stroke: "#53614f", "stroke-dasharray": "5 5" });
+  for (const g of data.test.honesty) { const c = make("circle", { cx: x(g.said), cy: y(g.happened), r: 4 + Math.sqrt(g.count) / 5, fill: "#14703c", stroke: "#fff" }); const t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = `Said ${pct(g.said)}%, happened ${pct(g.happened)}% (${g.count} times)`; c.append(t); }
+  make("text", { x: x(.5), y: 314, "text-anchor": "middle" }, "Chance the model gave");
+  make("text", { x: x(0) + 6, y: y(1) + 14 }, "How often it happened");
+  $("honest").setAttribute("aria-label", data.test.honesty.map(g => `Said ${pct(g.said)}%, happened ${pct(g.happened)}%`).join(". "));
+  const top = data.test.honesty.at(-1);
+  $("honesttext").textContent = `Dots near the line mean its percentages can be trusted. It's a bit too sure of big favourites: when it said about ${pct(top.said)}%, it happened ${pct(top.happened)}% of the time.`;
+}
+
+function showPower() {
+  const r = data.teams.map(t => t.rating), low = Math.min(...r) - 60, high = Math.max(...r);
+  $("power").replaceChildren(...data.teams.map((t, i) => {
+    const li = el("li"), line = el("span"); line.style.width = (t.rating - low) / (high - low) * 100 + "%";
+    li.append(el("span", "", i + 1), el("span", "", t.name), line, el("span", "", Math.round(t.rating))); return li;
+  }));
+}
+
+fetch("data.json").then(r => r.json()).then(d => {
+  data = d;
+  const names = d.teams.map(t => t.name).sort();
+  for (const id of ["home", "away"]) { $(id).replaceChildren(...names.map(n => new Option(n))); $(id).onchange = showMatchup; }
+  const next = d.predictions.find(m => new Date(m.Kickoff) > new Date()) || d.predictions.at(-1);
+  $("home").value = next.HomeTeam; $("away").value = next.AwayTeam;
+  $("fresh").textContent = `Learned from ${d.trainedOn.toLocaleString()} matches, up to ${new Date(d.lastMatch + "T12:00").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}.`;
+  showMatchup(); showNext(); showScores(); showHonesty(); showPower();
+}).catch(() => { $("likely").textContent = "The predictions didn't load"; $("likelytext").textContent = "Refresh the page to try again."; });
 </script>
 </body>
 </html>

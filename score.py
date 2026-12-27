@@ -1,22 +1,16 @@
-"""Step 6: the scorekeeper. Who predicts best: you, your model or the bookmakers?
-
-Results go in data/results.csv. Run this file to see the score.
-"""
-import csv
+"""Step 6: the scorekeeper. Is the model better than the bookmakers on real matches?"""
 import math
-import sqlite3
 from pathlib import Path
 
+import pandas as pd
+
 HERE = Path(__file__).parent
+MATCH = ["Kickoff", "HomeTeam", "AwayTeam"]
 
 
 def result_letter(home_goals, away_goals):
     """2-0 -> H (home win), 1-1 -> D (draw), 0-3 -> A (away win)."""
-    if home_goals > away_goals:
-        return "H"
-    if home_goals < away_goals:
-        return "A"
-    return "D"
+    return "H" if home_goals > away_goals else "A" if home_goals < away_goals else "D"
 
 
 def favourite(chances):
@@ -29,53 +23,37 @@ def penalty(chance):
     return -math.log(chance)
 
 
+def finished_matches(record, results):
+    """Mark every prediction that was made before kickoff and now has a result."""
+    done = []
+    for m in record.merge(results, on=MATCH).itertuples():
+        if m.PredictedAt[:19] >= m.Kickoff[:19]:
+            continue  # too late to count
+        result = result_letter(m.FTHG, m.FTAG)
+        model = {"H": m.H, "D": m.D, "A": m.A}
+        book = {"H": m.BookH, "D": m.BookD, "A": m.BookA}
+        done.append({"Kickoff": m.Kickoff, "HomeTeam": m.HomeTeam, "AwayTeam": m.AwayTeam,
+                     "Final": f"{m.FTHG}-{m.FTAG}", "Result": result,
+                     "ModelRight": favourite(model) == result, "BookRight": favourite(book) == result,
+                     "ModelPenalty": penalty(model[result]), "BookPenalty": penalty(book[result])})
+    return done
+
+
 def scoreboard():
-    """Compare every saved prediction with the real result."""
-    db = sqlite3.connect(HERE / "football.db")
-    db.row_factory = sqlite3.Row
-    saved = {(r["Kickoff"], r["HomeTeam"], r["AwayTeam"]): r for r in db.execute("SELECT * FROM predictions")}
-    has_picks = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'picks'").fetchone()
-    picks = {(r["Kickoff"], r["HomeTeam"], r["AwayTeam"]): r["Pick"] for r in db.execute("SELECT * FROM picks")} if has_picks else {}
-    db.close()
-
-    finished = []
-    with open(HERE / "data" / "results.csv") as file:
-        for r in csv.DictReader(file):
-            match = (r["Kickoff"], r["HomeTeam"], r["AwayTeam"])
-            p = saved.get(match)
-            # Only count predictions that were saved before kickoff.
-            if p is None or p["PredictedAt"][:19] >= r["Kickoff"][:19]:
-                continue
-            actual = result_letter(int(r["FTHG"]), int(r["FTAG"]))
-            model = {"H": p["H"], "D": p["D"], "A": p["A"]}
-            book = {"H": p["BookH"], "D": p["BookD"], "A": p["BookA"]}
-            finished.append({
-                "Kickoff": r["Kickoff"], "HomeTeam": r["HomeTeam"], "AwayTeam": r["AwayTeam"],
-                "Score": f"{r['FTHG']}-{r['FTAG']}", "Result": actual, "PredictedAt": p["PredictedAt"],
-                "YouRight": picks[match] == actual if match in picks else None,
-                "ModelRight": favourite(model) == actual, "BookRight": favourite(book) == actual,
-                "ModelPenalty": penalty(model[actual]), "BookPenalty": penalty(book[actual]),
-            })
-
-    yours = [m["YouRight"] for m in finished if m["YouRight"] is not None]
-    n = len(finished)
-    return {
-        "matches": finished,
-        "you": {"right": sum(yours), "played": len(yours)},
-        "model": {"right": sum(m["ModelRight"] for m in finished), "played": n,
-                  "penalty": sum(m["ModelPenalty"] for m in finished) / n if n else None},
-        "book": {"right": sum(m["BookRight"] for m in finished), "played": n,
-                 "penalty": sum(m["BookPenalty"] for m in finished) / n if n else None},
-    }
+    done = finished_matches(pd.read_csv(HERE / "data" / "predictions.csv"), pd.read_csv(HERE / "data" / "results.csv"))
+    total = {"played": len(done)}
+    for name in ["Model", "Book"]:
+        total[name.lower()] = {"right": sum(m[f"{name}Right"] for m in done),
+                               "penalty": sum(m[f"{name}Penalty"] for m in done) / len(done) if done else None}
+    return {"matches": done, "total": total}
 
 
 if __name__ == "__main__":
     s = scoreboard()
     for m in s["matches"]:
-        model = "right" if m["ModelRight"] else "wrong"
-        book = "right" if m["BookRight"] else "wrong"
-        print(f"{m['HomeTeam']:>12} {m['Score']} {m['AwayTeam']:<12} model {model}, bookmakers {book}")
-    for name, key in [("You", "you"), ("Your model", "model"), ("Bookmakers", "book")]:
-        x = s[key]
-        extra = f", average penalty {x['penalty']:.2f}" if x.get("penalty") is not None else ""
-        print(f"{name}: {x['right']} of {x['played']} right{extra}")
+        words = ["right" if m[k] else "wrong" for k in ("ModelRight", "BookRight")]
+        print(f"{m['HomeTeam']:>14} {m['Final']} {m['AwayTeam']:<14} model {words[0]}, bookmakers {words[1]}")
+    if s["matches"]:
+        for name, key in [("Model", "model"), ("Bookmakers", "book")]:
+            print(f"{name}: {s['total'][key]['right']} of {s['total']['played']} right, "
+                  f"average penalty {s['total'][key]['penalty']:.2f}")

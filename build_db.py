@@ -1,4 +1,4 @@
-"""Step 2: load every season into one database file, football.db.
+"""Step 1: load every season into one database file, football.db.
 
 Run this again whenever the files in data/ change. It rebuilds the table from scratch.
 """

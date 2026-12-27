@@ -1,7 +1,9 @@
 # Files the code creates again by itself
 football.db
 model.joblib
+site/
 __pycache__/
+.pytest_cache/
 
 # Practice scripts
 explore.py

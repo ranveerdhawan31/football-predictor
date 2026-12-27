@@ -1,21 +1,16 @@
-"""Step 3: turn past matches into numbers the model can learn from.
+"""Step 2: turn past matches into numbers the model can learn from.
 
 Two numbers per team:
-  form    how well it did in its last 5 matches (short term)
-  rating  how strong it is overall (long term), known as an Elo rating
+  rating  how strong it is, from results (an Elo rating, like in chess)
+  shots   how much it out-shoots opponents (shots on target, recent matches count more)
 """
-from collections import defaultdict
+import math
 
-START = 1400     # every team begins here
-HOME_BONUS = 65  # playing at home is worth about this many rating points
-SPEED = 20       # how fast ratings move after a match
-
-
-def recent_form(goal_diffs):
-    """Average goal difference over the last 5 matches. None if fewer than 5."""
-    if len(goal_diffs) < 5:
-        return None
-    return sum(goal_diffs[-5:]) / 5
+START = 1400      # every team begins here
+HOME_BONUS = 65   # playing at home is worth about this many rating points
+SPEED = 20        # how fast ratings move after a match
+PROMOTED = -125   # new teams start this far below the average
+SHOT_SPEED = 0.1  # how fast the shots number moves after a match
 
 
 def expected_result(home_rating, away_rating):
@@ -24,28 +19,47 @@ def expected_result(home_rating, away_rating):
     return 1 / (1 + 10 ** (-gap / 400))
 
 
+def rating_change(home_rating, away_rating, home_goals, away_goals):
+    """Points the home team gains and the away team loses."""
+    actual = 1 if home_goals > away_goals else 0 if home_goals < away_goals else 0.5
+    size = 0.3 + math.log(1 + abs(home_goals - away_goals))  # a 4-0 says more than a 1-0
+    return SPEED * size * (actual - expected_result(home_rating, away_rating))
+
+
+def new_season(ratings, last_teams, teams):
+    """Promoted teams start below the average, because most of them struggle."""
+    average = sum(ratings[t] for t in last_teams) / len(last_teams)
+    for t in teams - last_teams:
+        ratings[t] = average + PROMOTED
+
+
 def build_features(matches):
-    """Go through matches in date order, noting form and rating BEFORE each one."""
-    history = defaultdict(list)
-    ratings = defaultdict(lambda: START)
-    rating_gap, form_gap = [], []
+    """Go through matches in date order, noting both numbers BEFORE each one."""
+    ratings, shots = {}, {}
+    rating_gap, shot_gap = [], []
+    teams = set()
 
-    for m in matches.itertuples():
-        home, away = m.HomeTeam, m.AwayTeam
+    for _, season in matches.groupby("Season", sort=True):
+        last_teams, teams = teams, set(season["HomeTeam"]) | set(season["AwayTeam"])
+        if last_teams:
+            new_season(ratings, last_teams, teams)
+        for t in teams:
+            ratings.setdefault(t, START)
+            shots.setdefault(t, 0.0)
 
-        # 1. Write down what we knew before kickoff.
-        rating_gap.append((ratings[home] - ratings[away]) / 100)
-        home_form, away_form = recent_form(history[home]), recent_form(history[away])
-        known = home_form is not None and away_form is not None
-        form_gap.append(home_form - away_form if known else None)
+        for m in season.itertuples():
+            home, away = m.HomeTeam, m.AwayTeam
 
-        # 2. Then learn from the result. The winner takes points from the loser,
-        #    and a surprise moves more points than an expected win.
-        actual = {"H": 1, "D": 0.5, "A": 0}[m.FTR]
-        change = SPEED * (actual - expected_result(ratings[home], ratings[away]))
-        ratings[home] += change
-        ratings[away] -= change
-        history[home].append(m.FTHG - m.FTAG)
-        history[away].append(m.FTAG - m.FTHG)
+            # 1. Write down what we knew before kickoff.
+            rating_gap.append((ratings[home] - ratings[away]) / 100)
+            shot_gap.append(shots[home] - shots[away])
 
-    return matches.assign(RatingGap=rating_gap, FormGap=form_gap), history, ratings
+            # 2. Then learn from the match.
+            change = rating_change(ratings[home], ratings[away], m.FTHG, m.FTAG)
+            ratings[home] += change
+            ratings[away] -= change
+            shots[home] += SHOT_SPEED * (m.HST - m.AST - shots[home])
+            shots[away] += SHOT_SPEED * (m.AST - m.HST - shots[away])
+
+    now = {t: {"rating": ratings[t], "shots": shots[t]} for t in sorted(teams)}
+    return matches.assign(RatingGap=rating_gap, ShotGap=shot_gap), now
