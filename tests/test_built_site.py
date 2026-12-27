@@ -35,16 +35,21 @@ def test_browser_and_python_agree():
     script = """
         const { Season } = require("./web/season.js"), data = require("./site/data.json");
         const season = new Season(data.teams, data.left);
-        const changed = season.play({ [data.left[0][0] + "|" + data.left[0][1]]: "home" });
-        console.log(JSON.stringify([season.base.teams, changed.teams]));
+        const first = data.left[0] && { [data.left[0][0] + "|" + data.left[0][1]]: "home" };
+        console.log(JSON.stringify([season.base.teams, season.play(first || {}).teams, season.base.teams]));
     """
-    base, changed = json.loads(subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, check=True).stdout)
+    ran = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, check=True)
+    base, changed, afterwards = json.loads(ran.stdout)
     for team in DATA["teams"]:
         assert base[team["name"]]["points"] == pytest.approx(team["points"], abs=0.5)
         for race in ["title", "topFour", "relegated"]:
             assert base[team["name"]][race] == pytest.approx(team[race], abs=0.025)
-    home = DATA["left"][0][0]
-    assert changed[home]["points"] > base[home]["points"]
+    assert afterwards == base  # trying a result must not alter the forecast itself
+    if DATA["left"]:
+        home = DATA["left"][0][0]
+        assert changed[home]["points"] > base[home]["points"]
+    else:
+        assert changed == base
 
 
 def test_api_gives_the_same_forecast_as_the_page():

@@ -112,13 +112,11 @@ footer { border-top: 1px solid var(--line); padding-top: 22px !important; paddin
 footer p { margin-bottom: 6px; max-width: 68ch; }
 
 @media (max-width: 1000px) {
-  .places span { font-size: 0; }
-  .places.head span { font-size: 11px; }
+  .places span, .places.head span { font-size: 11px; }
   .detail-in { grid-template-columns: 1fr 1fr; }
 }
 /* Too narrow for 20 numbered squares: one team per block */
 @media (max-width: 900px) {
-  .zones span:last-child { text-align: right; }
   .wide-only { display: none; }
   .races { display: flex; margin: 0 0 14px; border: 2px solid var(--ink); }
   .races button { flex: 1; font: 650 15px Archivo, "Helvetica Neue", Arial, sans-serif; border: 0; background: #fff; color: var(--ink); min-height: 44px; padding: 0 4px; cursor: pointer; }
@@ -132,6 +130,7 @@ footer p { margin-bottom: 6px; max-width: 68ch; }
   .forecast .places-cell { grid-column: 1 / -1; width: auto; padding: 0; order: 3; }
   .open { min-height: 40px; }
   .places { height: 18px; }
+  .places span { font-size: 0; }
   .places.head { height: auto; }
   .forecast td.race { font-size: 18px; }
   .move { display: inline; margin-left: 7px; font-size: 14px; }

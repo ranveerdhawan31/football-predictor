@@ -25,6 +25,7 @@ def test_a_finished_season_has_a_certain_champion(matches):
     forecast = make_forecast(matches, season, "2526")
     assert sorted(t["title"] for t in forecast.teams)[-2:] == [0, 1]
     assert sum(t["relegated"] == 1 for t in forecast.teams) == 3
+    assert set(forecast.schedule.values()) == {0.0}
 
 
 def test_history_only_uses_what_was_known_then(matches):
